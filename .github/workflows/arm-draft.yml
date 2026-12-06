@@ -1,0 +1,42 @@
+name: ARM draft compilation
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  arm-compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM cross toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabihf binutils-arm-linux-gnueabihf bc bison flex libssl-dev libelf-dev
+      - name: Fetch pinned Linux API baseline
+        run: |
+          git init linux
+          git -C linux remote add origin https://github.com/torvalds/linux.git
+          git -C linux fetch --depth=1 origin adc218676eef25575469234709c2d87185ca223a
+          git -C linux checkout --detach FETCH_HEAD
+          test "$(git -C linux rev-parse HEAD)" = adc218676eef25575469234709c2d87185ca223a
+      - name: Configure
+        run: |
+          make -C linux ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- sunxi_defconfig
+          linux/scripts/config --file linux/.config --enable DRM --enable DRM_MIPI_DSI --enable I2C --enable MODULES
+          make -C linux ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- olddefconfig
+      - name: Compile disabled board DT and driver objects
+        run: |
+          cp kernel-draft/panel-sc3051-draft.c kernel-draft/sc3051-sequence.h linux/drivers/gpu/drm/panel/
+          cp kernel-draft/py32-draft.c linux/drivers/input/joystick/
+          cp kernel-draft/sun8i-a33-prugo-gaminja-draft.dts linux/arch/arm/boot/dts/allwinner/
+          make -C linux -j2 ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- prepare
+          make -C linux -j2 ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- drivers/gpu/drm/panel/panel-sc3051-draft.o drivers/input/joystick/py32-draft.o allwinner/sun8i-a33-prugo-gaminja-draft.dtb
+          mkdir -p out
+          cp linux/drivers/gpu/drm/panel/panel-sc3051-draft.o linux/drivers/input/joystick/py32-draft.o linux/arch/arm/boot/dts/allwinner/sun8i-a33-prugo-gaminja-draft.dtb out/
+          arm-linux-gnueabihf-readelf -h out/*.o
+          linux/scripts/dtc/dtc -I dtb -O dts out/sun8i-a33-prugo-gaminja-draft.dtb > out/board-inspection.dts
+          (cd out && sha256sum *.o *.dtb > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ARM-compile-only-NOT-FLASHABLE
+          path: out/

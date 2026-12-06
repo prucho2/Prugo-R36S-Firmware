@@ -1,0 +1,23 @@
+import json,re,unittest
+from pathlib import Path
+ROOT=Path(__file__).resolve().parents[1]
+class BoardDraftTests(unittest.TestCase):
+    def test_gpio_map(self):
+        profile=json.loads((ROOT/'hardware/gaminja-sc3051.json').read_text())
+        s=profile['sections']['gpiokey_para']
+        src=(ROOT/'kernel-draft/sun8i-a33-prugo-gaminja-draft.dts').read_text()
+        found=re.findall(r'linux,code = <(\d+)>;\s+gpios = <&pio (\d+) (\d+) GPIO_ACTIVE_LOW>;\s+debounce-interval = <(\d+)>;',src)
+        expected=[(s[f'key{i}_code'],s[f'key{i}_io']['bank']-1,s[f'key{i}_io']['pin'],s[f'key{i}_debounce_interval']) for i in range(s['key_cnt'])]
+        self.assertEqual([tuple(map(int,x)) for x in found],expected)
+    def test_no_peripherals_enabled(self):
+        src=(ROOT/'kernel-draft/sun8i-a33-prugo-gaminja-draft.dts').read_text()
+        self.assertNotIn('status = "okay"',src)
+        self.assertNotIn('regulator-always-on',src)
+    def test_adc_mapping(self):
+        profile=json.loads((ROOT/'hardware/gaminja-sc3051.json').read_text())
+        self.assertEqual(profile['sections']['joypad']['amux-chip'],1)
+        self.assertEqual(profile['sections']['joypad']['amux-channel-mapping'],'0 2 3 1')
+        src=(ROOT/'kernel-draft/py32-draft.c').read_text()
+        self.assertIn('{ 0, 2, 3, 1 }',src)
+        self.assertIn('0x2e',src)
+        self.assertNotIn('module_i2c_driver(',src)
