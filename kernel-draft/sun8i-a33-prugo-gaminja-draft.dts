@@ -178,7 +178,22 @@
 &dphy { status = "disabled"; };
 &de { status = "disabled"; };
 &tcon0 { status = "disabled"; };
-&pwm { status = "disabled"; };
+&pwm {
+    pinctrl-names = "default";
+    pinctrl-0 = <&pwm0_pin>;
+    status = "disabled";
+};
+/ {
+    /* PWM0/PH0 and period only; no backlight power provider or
+     * enable GPIO is assumed. Disabled until board review. */
+    panel_backlight: backlight {
+        compatible = "pwm-backlight";
+        pwms = <&pwm 0 20000 0>;
+        brightness-levels = <0 16 32 64 128 255>;
+        default-brightness-level = <1>;
+        status = "disabled";
+    };
+};
 &usb_otg { status = "disabled"; };
 &usbphy { status = "disabled"; };
 &mmc2 { status = "disabled"; };

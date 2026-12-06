@@ -36,3 +36,14 @@ class BoardDraftTests(unittest.TestCase):
         self.assertIn('status = "disabled";',node)
         self.assertNotIn('prugo,board-reviewed;',node)
         self.assertNotIn('-supply =',node)
+
+    def test_power_candidates_fail_closed(self):
+        src=(ROOT/'kernel-draft/sun8i-a33-prugo-gaminja-draft.dts').read_text()
+        node=src.split('panel_backlight: backlight {',1)[1].split('};',1)[0]
+        self.assertIn('pwms = <&pwm 0 20000 0>;',node)
+        self.assertIn('status = "disabled";',node)
+        self.assertNotIn('power-supply',node)
+        driver=(ROOT/'kernel-draft/panel-sc3051-port.c').read_text()
+        self.assertIn('expected_uv[] = {3000000, 1800000, 2800000}',driver)
+        self.assertLess(driver.index('regulator_get_voltage(p->rails[i])'),driver.index('devm_gpiod_get'))
+        self.assertNotIn('regulator_set_voltage(',driver)

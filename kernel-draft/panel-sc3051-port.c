@@ -96,6 +96,7 @@ static int prugo_probe(struct mipi_dsi_device *dsi)
 {
     struct device *dev = &dsi->dev;
     static const char * const names[] = {"switch", "iovcc", "avdd"};
+    static const int expected_uv[] = {3000000, 1800000, 2800000};
     struct prugo_panel *p;
     u32 format, video;
     int i, ret;
@@ -119,6 +120,20 @@ static int prugo_probe(struct mipi_dsi_device *dsi)
         p->rails[i] = devm_regulator_get_optional(dev, names[i]);
         if (IS_ERR(p->rails[i]))
             return dev_err_probe(dev, PTR_ERR(p->rails[i]), "missing rail %s\n", names[i]);
+    }
+    /* Read the actual configured voltages before touching reset or
+     * requesting any rail enable. Never program a voltage here.
+     * A switch provider that cannot report its upstream voltage is
+     * deliberately rejected until its mapping is established.
+     */
+    for (i = 0; i < ARRAY_SIZE(names); i++) {
+        ret = regulator_get_voltage(p->rails[i]);
+        if (ret < 0)
+            return dev_err_probe(dev, ret, "cannot verify rail %s\n", names[i]);
+        if (ret != expected_uv[i])
+            return dev_err_probe(dev, -EINVAL,
+                                 "rail %s reports %d uV; expected %d uV\n",
+                                 names[i], ret, expected_uv[i]);
     }
     p->reset = devm_gpiod_get(dev, "reset", GPIOD_ASIS);
     if (IS_ERR(p->reset))

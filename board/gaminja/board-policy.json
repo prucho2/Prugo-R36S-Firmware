@@ -27,9 +27,25 @@
     ],
     "observed_iovcc_uv": 1800000,
     "observed_avdd_uv": 2800000,
-    "wire_format": null,
-    "video_flags": null,
-    "enabled": false
+    "wire_format": "RGB888",
+    "video_flags": "non-burst-sync-pulse-candidate",
+    "enabled": false,
+    "expected_switch_uv": 3000000,
+    "dsi_host_supply_candidate": {
+      "provider": "DCDC1",
+      "uv": 3000000,
+      "basis": "Allwinner A33/A23 tablet reference schematic, sheet 7; matches stock DCDC1 setting",
+      "board_wiring_verified": false
+    },
+    "backlight_candidate": {
+      "pwm_channel": 0,
+      "pin": "PH0",
+      "frequency_hz": 50000,
+      "period_ns": 20000,
+      "polarity": 0,
+      "board_wiring_verified": false,
+      "enabled": false
+    }
   },
   "input": {
     "adc": "PY32",

@@ -17,6 +17,18 @@ class BoardPolicyTests(unittest.TestCase):
         self.assertFalse(policy['staging']['flashable'])
         self.assertIsNone(policy['power']['exact_variant'])
         self.assertFalse(policy['power']['allow_voltage_changes'])
+        panel=policy['panel']
+        lcd=f['lcd0_para']
+        self.assertEqual(panel['expected_switch_uv'],l['pmic']['regulators']['dcdc1'][0])
+        self.assertEqual(panel['wire_format'],'RGB888')
+        self.assertFalse(panel['enabled'])
+        self.assertFalse(panel['dsi_host_supply_candidate']['board_wiring_verified'])
+        bl=panel['backlight_candidate']
+        self.assertEqual(bl['pwm_channel'],lcd['lcd_pwm_ch'])
+        self.assertEqual(bl['frequency_hz'],lcd['lcd_pwm_freq'])
+        self.assertEqual(bl['period_ns'],1000000000//lcd['lcd_pwm_freq'])
+        self.assertFalse(bl['enabled'])
+        self.assertFalse(bl['board_wiring_verified'])
     def test_staging_archive(self):
         with tempfile.TemporaryDirectory() as tmp:
             src=Path(tmp)/'rootfs.tar';dst=Path(tmp)/'gaminja.tar'
