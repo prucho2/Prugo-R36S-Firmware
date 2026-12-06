@@ -1,0 +1,12 @@
+# Diagnostic 03 — physical results and boot preparation
+
+All three pages booted on physical hardware. The accompanying hardware/gaminja-live-diag03.json records software-reported regulator settings and I2C bindings from the user's photos. The live DCDC3 setting is 1.32 V, not the FEX's initial 1.20 V. Do not transplant GA36 voltages or assign fixed CPU voltage from either snapshot. Live DLDO3 = 2.8 V, ELDO2 = 1.8 V, DCDC1 = 3.0 V. DC1SW reports 0.7 V but is a switched DCDC1 output, not a 0.7 V programmable LDO. RTC and disabled regulator voltage fields likewise are not verified physical output measurements.
+
+The log shows AXP22 IC type 0x6, but does not uniquely distinguish the AXP221/223 variants. The Linux v7.2.9 A33 reference device tree uses AXP223 via RSB at 0x3a3; this is reference evidence only, not a board-specific proof. The vendor FEX uses pmu_twi_id=1 and pmu_twi_addr=0x34 while ordinary TWI1 is disabled. No PMIC, regulator or charger activation has been added. The mainline AXP22 regulator implementation models DC1SW as a switch supplied by DCDC1. Keep unknown loads and clock transitions disabled until the mapping is resolved.
+
+The first page shows bound drivers PY32_I2C at 0-002e, ADS1015 at 0-0048, SW2001 at 2-003c. This confirms driver binding, not necessarily successful physical communication on all devices. Five event nodes exist. Stock command line confirms legacy boot_type=1, root=/dev/mmcblk0p5, rdinit=/init and a framebuffer base that appears to be 0x5f000000; do not use this as a simplefb configuration without geometry, memory reservation and clock handoff evidence.
+
+## Boot storage
+The actual 8 MiB FAT12 boot partition has 2041 data clusters of 4096 bytes, capacity 8,359,936 bytes. It contains only UIMAGE and UINITRD. The original kernel uses 3,786,176 bytes; diagnostic 03 initrd uses 11,328 bytes. The offline repack helper can grow the kernel by reclaiming both original chains, validates both uImage envelopes, checks capacity, and verifies both FAT copies, both file contents and unchanged bytes outside the boot partition. Local test using the actual verified factory prefix, stock kernel and Diagnostic 03 initrd succeeded. This is groundwork only; no mainline disk image created or authorized. The full pinned kernel build is separate and still must pass.
+
+Reference: https://github.com/gregkh/linux/blob/v7.2.9/drivers/regulator/axp20x-regulator.c ; https://github.com/gregkh/linux/blob/v7.2.9/arch/arm/boot/dts/allwinner/sun8i-a33-olinuxino.dts

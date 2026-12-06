@@ -1,0 +1,138 @@
+{
+  "schema": 1,
+  "source": "Diagnostic 03 live sysfs and kernel log, user photos 2026-12-06",
+  "nominal_ram_kib": 524288,
+  "boot": {
+    "kernel": "3.4.39",
+    "console": "ttyS0,115200",
+    "root": "/dev/mmcblk0p5",
+    "rdinit": "/init",
+    "boot_type": 1,
+    "framebuffer_base_candidate": "0x5f000000",
+    "framebuffer_geometry_verified": false,
+    "config_size": 43008
+  },
+  "mmc": [
+    {
+      "device": "mmcblk0",
+      "sectors": 122138624
+    },
+    {
+      "device": "mmcblk1",
+      "sectors": 60506112
+    }
+  ],
+  "i2c": [
+    {
+      "bus": 0,
+      "address": 46,
+      "driver": "PY32_I2C"
+    },
+    {
+      "bus": 0,
+      "address": 72,
+      "driver": "ADS1015"
+    },
+    {
+      "bus": 2,
+      "address": 60,
+      "driver": "SW2001"
+    }
+  ],
+  "input_event_nodes": [
+    "event0",
+    "event1",
+    "event2",
+    "event3",
+    "event4"
+  ],
+  "pmic": {
+    "family": "AXP22",
+    "chip_type_log": "0x6",
+    "exact_variant": null,
+    "bus": null,
+    "regulators": {
+      "dcdc1": [
+        3000000,
+        true
+      ],
+      "dcdc2": [
+        1100000,
+        true
+      ],
+      "dcdc3": [
+        1320000,
+        true
+      ],
+      "dcdc4": [
+        1100000,
+        false
+      ],
+      "dcdc5": [
+        1500000,
+        true
+      ],
+      "rtc": [
+        3000000,
+        false
+      ],
+      "aldo1": [
+        3000000,
+        true
+      ],
+      "aldo2": [
+        2500000,
+        true
+      ],
+      "aldo3": [
+        3000000,
+        true
+      ],
+      "dldo1": [
+        700000,
+        false
+      ],
+      "dldo2": [
+        3000000,
+        true
+      ],
+      "dldo3": [
+        2800000,
+        true
+      ],
+      "dldo4": [
+        700000,
+        false
+      ],
+      "eldo1": [
+        700000,
+        false
+      ],
+      "eldo2": [
+        1800000,
+        true
+      ],
+      "eldo3": [
+        700000,
+        false
+      ],
+      "dc5ldo": [
+        1100000,
+        true
+      ],
+      "ldoio0": [
+        3800000,
+        false
+      ],
+      "ldoio1": [
+        3800000,
+        false
+      ],
+      "dc1sw": [
+        700000,
+        true
+      ]
+    },
+    "note": "Reported values, not physical measurements. DC1SW is a switch supplied by DCDC1; 700000 is not a trustworthy physical output. RTC state may not reflect hardware."
+  }
+}

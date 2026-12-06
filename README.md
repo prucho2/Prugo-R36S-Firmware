@@ -44,3 +44,6 @@ Diagnostic 02 passed on physical hardware; both MMC devices and I2C registration
 
 ## GoodluckOS kernel baseline
 [Full ARM kernel build gate](docs/goodluck-kernel-build.md): pinned upstream version, disabled board draft, legacy boot envelope validation. Build artifacts are not flashable.
+
+## Diagnostic 03 results
+[Physical live hardware evidence and boot FAT repacking](docs/diagnostic-03-results.md). No PMIC activation and no flashable mainline image yet.
