@@ -25,6 +25,7 @@ jobs:
         run: |
           gh run download 47679740722 -R "$GITHUB_REPOSITORY" -n Gaminja-service-BUILD-ONLY-DO-NOT-FLASH -D out
           (cd out && sha256sum -c SHA256SUMS)
+          chmod +x out/busybox
           qemu-arm out/busybox uname -s
           qemu-arm out/busybox sh -c 'test "$((3+4))" = 7'
       - name: Compile native init only, repack uncompressed initramfs
