@@ -1,0 +1,39 @@
+name: Service 02 native PID1 repair - reuse verified kernel and BusyBox
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/service-native-init.yml'
+      - 'bringup/service/init_service.c'
+      - 'bringup/service/make_native_initrd.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM cross compiler and emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabihf libc6-dev-armhf-cross binutils-arm-linux-gnueabihf qemu-user
+      - name: Download and verify successful Service 02 components
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download 47679740722 -R "$GITHUB_REPOSITORY" -n Gaminja-service-BUILD-ONLY-DO-NOT-FLASH -D out
+          (cd out && sha256sum -c SHA256SUMS)
+          qemu-arm out/busybox sh -c 'test "$(uname -s)" = Linux && test "$((3+4))" = 7'
+      - name: Compile native init only, repack uncompressed initramfs
+        run: |
+          arm-linux-gnueabihf-gcc -static -Os -Wall -Wextra -Werror -o out/init bringup/service/init_service.c
+          arm-linux-gnueabihf-strip out/init
+          python bringup/service/make_native_initrd.py out/init out/busybox out/uInitrd
+          python -c 'from pathlib import Path; p=Path("out"); assert sum((p.joinpath(n).stat().st_size+4095)//4096 for n in ("uImage","uInitrd")) <= 8359936//4096'
+          (cd out && sha256sum zImage board.dtb uImage uInitrd busybox init kernel-config.txt busybox-config.txt serial_service.py > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gaminja-service-native-init-BUILD-ONLY
+          path: out/
