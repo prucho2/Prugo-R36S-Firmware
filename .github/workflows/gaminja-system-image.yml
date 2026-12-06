@@ -1,0 +1,35 @@
+name: Gaminja full-system image assembly
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/gaminja-system-image.yml'
+      - 'firmware/build_system_filesystems.sh'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  system-filesystems:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download exact integrated userspace
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p input output
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16009420512/zip > input.zip
+          echo 'dcca071540cc2b4d6522f0e48ffaaa3329626fd6469164e119be9ba554c2cd3a  input.zip' | sha256sum -c -
+          unzip -q input.zip -d input
+      - name: Construct and verify final storage filesystems
+        run: |
+          bash firmware/build_system_filesystems.sh input output
+          printf '%s\n' 'These are constituent filesystem images, not a bootable SD image.' 'Rootfs: LBA 5309952, length 2097152 sectors.' 'HOME: LBA 7407104, length 5242880 sectors.' 'Requires board kernel and boot initramfs; do not flash separately.' > output/README.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gaminja-TEST01-system-filesystems
+          path: output/
+          compression-level: 6
+          if-no-files-found: error
