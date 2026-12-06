@@ -1,0 +1,58 @@
+name: TEST01B boot-only maintenance fix
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/test01b-boot-only.yml'
+      - 'firmware/init_test01b.c'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore exact completed kernel and service BusyBox
+        run: |
+          set -euo pipefail
+          mkdir -p boot service out
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16009759031/zip > boot.zip
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16001432553/zip > service.zip
+          echo 'a3aa36e6a80deef346802cc2da196d7968fdfb77588f32c018ca45337b90c411  boot.zip' | sha256sum -c -
+          echo '3d7ae1a6918d1d0ceaff3321230c057e9deb43471d9c0a7bc0e49628d13e8fb0  service.zip' | sha256sum -c -
+          unzip -q boot.zip -d boot
+          unzip -q service.zip -d service
+          (cd boot && sha256sum -c SHA256SUMS)
+          (cd service && sha256sum -c SHA256SUMS)
+      - name: Build native init only
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabihf libc6-dev-armhf-cross binutils-arm-linux-gnueabihf
+          arm-linux-gnueabihf-gcc -static -Os -Wall -Wextra -Werror -o out/init firmware/init_test01b.c
+          arm-linux-gnueabihf-strip out/init
+          python bringup/service/make_native_initrd.py out/init service/busybox out/uInitrd
+          cp boot/uImage out/
+          python - <<'PY'
+          import sys
+          from pathlib import Path
+          sys.path.insert(0,'diagnostic')
+          from build_boot_diag import check_uimage
+          k=Path('out/uImage').read_bytes()
+          r=Path('out/uInitrd').read_bytes()
+          check_uimage(k,2)
+          raw=check_uimage(r,3)
+          assert raw.startswith(b'070701')
+          assert b'TEST01B: native init started' in raw
+          assert (len(k)+4095)//4096+(len(r)+4095)//4096 <=2041
+          print('Verified unchanged target kernel and uncompressed native initramfs.')
+          PY
+          (cd out && sha256sum init uImage uInitrd > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEST01B-boot-only
+          path: out/
+          if-no-files-found: error
