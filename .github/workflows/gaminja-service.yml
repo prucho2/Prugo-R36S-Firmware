@@ -1,10 +1,6 @@
 name: Gaminja USB service environment - build only
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - '.github/workflows/gaminja-service.yml'
-      - 'bringup/service/**'
 permissions:
   contents: read
 jobs:

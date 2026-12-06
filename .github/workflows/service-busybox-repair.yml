@@ -1,0 +1,76 @@
+name: Service 02 BusyBox repair and reuse existing kernel
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/service-busybox-repair.yml'
+      - 'bringup/service/build-busybox.sh'
+      - 'bringup/service/init.sh'
+      - 'bringup/service/make_initrd.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  busybox:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install BusyBox compiler and emulator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabihf binutils-arm-linux-gnueabihf libc6-dev-armhf-cross curl bzip2 qemu-user build-essential
+      - name: Build static service BusyBox
+        run: |
+          mkdir -p out
+          bash bringup/service/build-busybox.sh
+          cp busybox-1.38.0/busybox out/busybox
+          qemu-arm out/busybox --list | tee out/applets.txt
+          for applet in busybox sh mount umount losetup dd sha256sum base64 stty dmesg sync reboot blockdev ls cat mkdir cp mv rm chmod setsid cttyhack tar ip insmod rmmod; do
+            grep -qx "$applet" out/applets.txt
+          done
+          cp busybox-1.38.0/.config out/busybox-config.txt
+          qemu-arm out/busybox sh -c 'test "$((3+4))" = 7'
+          tmp="$(mktemp -d)"
+          qemu-arm out/busybox --install -s "$tmp"
+          test -L "$tmp/sh"
+          qemu-arm out/busybox dd if=/dev/zero of="$tmp/large-file" bs=1M seek=3072 count=1
+          test "$(stat -c %s "$tmp/large-file")" = 3222274048
+          rm -rf "$tmp"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: service-busybox-verified-build
+          path: out/
+  package:
+    needs: [busybox]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Wait for already-running kernel job and download its artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for n in $(seq 1 120); do
+            if gh run download 47678199301 -R "$GITHUB_REPOSITORY" -n service-kernel-verified-build -D out; then
+              exit 0
+            fi
+            sleep 15
+          done
+          echo "Existing kernel artifact not available" >&2
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: service-busybox-verified-build
+          path: out/
+      - name: Package service initramfs
+        run: |
+          python bringup/service/make_initrd.py out/busybox out/uInitrd
+          python -c 'from pathlib import Path; p=Path("out"); assert sum((p.joinpath(n).stat().st_size+4095)//4096 for n in ("uImage","uInitrd")) <= 8359936//4096'
+          cp bringup/service/serial_service.py out/
+          (cd out && sha256sum zImage board.dtb uImage uInitrd busybox kernel-config.txt busybox-config.txt serial_service.py > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gaminja-service-BUILD-ONLY-DO-NOT-FLASH
+          path: out/
