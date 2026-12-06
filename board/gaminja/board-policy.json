@@ -72,10 +72,31 @@
   "power": {
     "family": "AXP22",
     "exact_variant": null,
-    "bus": null,
+    "bus": "RSB",
     "allow_voltage_changes": false,
     "allow_charge_control": false,
-    "allow_cpu_frequency_changes": false
+    "allow_cpu_frequency_changes": false,
+    "stock_transport": "ARISC-mediated RSB; CONFIG_AXP_TWI_USED not set",
+    "mainline_rsb_candidate": {
+      "hardware_address": "0x3a3",
+      "address_verified": false,
+      "enabled": false
+    },
+    "stock_kernel_evidence": {
+      "config_sha256": "e8da8fe8a3841af98e06a236ccb6d0f16ade27b9845a21bdf3797f5893da91b6",
+      "payload_sha256": "62858ed8999aae2e8eb3319b72861fb85dc6be65b46a4b3a7fc892149d811e8e",
+      "flags": [
+        "CONFIG_ARCH_SUN8IW5P1=y",
+        "CONFIG_SUNXI_ARISC=y",
+        "CONFIG_AW_AXP22=y",
+        "# CONFIG_AXP_TWI_USED is not set"
+      ],
+      "symbols": [
+        "arisc_rsb_read_block_data",
+        "arisc_rsb_write_block_data",
+        "axp22_board"
+      ]
+    }
   },
   "usb": {
     "controller": "Allwinner A33 OTG",
