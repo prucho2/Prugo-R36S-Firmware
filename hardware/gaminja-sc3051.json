@@ -1,0 +1,317 @@
+{
+  "schema": 1,
+  "layout": "TFGPT001",
+  "fex_offset": 20520960,
+  "fex_size": 43008,
+  "fex_sha256": "962f27f8fd3bb967f542d3467ff3f34e03df6f60b2df158025aa4e57c90c2fc5",
+  "section_count": 84,
+  "sections": {
+    "product": {
+      "machine": "parrot",
+      "version": "100"
+    },
+    "target": {
+      "boot_clock": 1008,
+      "storage_type": 2
+    },
+    "dram_para": {
+      "dram_clk": 552,
+      "dram_type": 3,
+      "dram_para1": 284295680,
+      "dram_para2": 0,
+      "dram_zq": 15355
+    },
+    "power_sply": {
+      "aldo2_vol": 2500,
+      "aldo3_vol": 3000,
+      "dcdc1_vol": 3000,
+      "dcdc2_vol": 1100,
+      "dcdc3_vol": 1200,
+      "dcdc4_vol": 0,
+      "dcdc5_vol": 1500,
+      "dldo2_vol": 3000,
+      "dldo3_vol": 2800,
+      "eldo2_vol": 1800
+    },
+    "lcd0_para": {
+      "lcd_driver_name": "sc3051",
+      "lcd_x": 640,
+      "lcd_y": 480,
+      "lcd_width": 70,
+      "lcd_height": 53,
+      "lcd_if": 4,
+      "lcd_dsi_lane": 4,
+      "lcd_dsi_format": 0,
+      "lcd_dsi_if": 0,
+      "lcd_dclk_freq": 21,
+      "lcd_ht": 689,
+      "lcd_hbp": 28,
+      "lcd_hspw": 4,
+      "lcd_vt": 514,
+      "lcd_vbp": 18,
+      "lcd_vspw": 4,
+      "lcd_pwm_freq": 50000,
+      "lcd_pwm_ch": 0,
+      "lcd_pwm_pol": 0,
+      "lcd_power": "axp22_dc1sw",
+      "lcd_power1": "axp22_eldo2",
+      "lcd_power2": "axp22_dldo3",
+      "lcd_gpio_0": {
+        "bank": 8,
+        "pin": 4,
+        "mux": 1,
+        "pull": 0,
+        "drive": -1,
+        "data": 1
+      }
+    },
+    "joypad": {
+      "joypad-name": "adc_gamepad",
+      "amux-channel-mapping": "0 2 3 1",
+      "amux-chip": 1,
+      "amux-count": 4,
+      "invert-absx": 1,
+      "invert-absy": 1,
+      "poll-interval": 3
+    },
+    "mmc0_para": {
+      "sdc_used": 1,
+      "sdc_buswidth": 4,
+      "sdc_detmode": 1,
+      "sdc_det": {
+        "bank": 5,
+        "pin": 2,
+        "mux": 0,
+        "pull": 1,
+        "drive": 2,
+        "data": -1
+      },
+      "sdc_power_supply": "axp22_dcdc1"
+    },
+    "mmc1_para": {
+      "sdc_used": 1,
+      "sdc_buswidth": 4,
+      "sdc_detmode": 1,
+      "sdc_det": {
+        "bank": 5,
+        "pin": 1,
+        "mux": 0,
+        "pull": 1,
+        "drive": 2,
+        "data": -1
+      }
+    },
+    "mmc2_para": {
+      "sdc_used": 0
+    },
+    "wifi_para": {
+      "wifi_used": 0
+    },
+    "pmu1_para": {
+      "pmu_twi_addr": 52,
+      "pmu_twi_id": 1,
+      "pmu_battery_cap": 3368,
+      "pmu_battery_rdc": 114,
+      "pmu_init_chgvol": 4200,
+      "pmu_runtime_chgcur": 1000,
+      "pmu_pwroff_vol": 3300
+    },
+    "audio0": {
+      "audio_used": 1,
+      "audio_pa_ctrl": {
+        "bank": 8,
+        "pin": 9,
+        "mux": 1,
+        "data": 0,
+        "drive": -1,
+        "pull": -1
+      }
+    },
+    "usbc0": {
+      "usb_used": 1,
+      "usb_port_type": 2,
+      "usb_id_gpio": {
+        "bank": 8,
+        "pin": 8,
+        "mux": 0,
+        "pull": 1,
+        "drive": -1,
+        "data": -1
+      }
+    },
+    "gpiokey_para": {
+      "key_cnt": 17,
+      "poll_interval": 3,
+      "key0_code": 304,
+      "key0_io": {
+        "bank": 7,
+        "pin": 7,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key0_debounce_interval": 5,
+      "key1_code": 305,
+      "key1_io": {
+        "bank": 7,
+        "pin": 6,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key1_debounce_interval": 5,
+      "key2_code": 307,
+      "key2_io": {
+        "bank": 7,
+        "pin": 9,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key2_debounce_interval": 5,
+      "key3_code": 308,
+      "key3_io": {
+        "bank": 7,
+        "pin": 8,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key3_debounce_interval": 5,
+      "key4_code": 310,
+      "key4_io": {
+        "bank": 2,
+        "pin": 3,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key4_debounce_interval": 5,
+      "key5_code": 311,
+      "key5_io": {
+        "bank": 2,
+        "pin": 5,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key5_debounce_interval": 5,
+      "key6_code": 312,
+      "key6_io": {
+        "bank": 2,
+        "pin": 2,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key6_debounce_interval": 5,
+      "key7_code": 313,
+      "key7_io": {
+        "bank": 2,
+        "pin": 4,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key7_debounce_interval": 5,
+      "key8_code": 314,
+      "key8_io": {
+        "bank": 5,
+        "pin": 14,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key8_debounce_interval": 5,
+      "key9_code": 315,
+      "key9_io": {
+        "bank": 5,
+        "pin": 16,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key9_debounce_interval": 5,
+      "key10_code": 317,
+      "key10_io": {
+        "bank": 5,
+        "pin": 6,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key10_debounce_interval": 5,
+      "key11_code": 318,
+      "key11_io": {
+        "bank": 5,
+        "pin": 8,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key11_debounce_interval": 5,
+      "key12_code": 704,
+      "key12_io": {
+        "bank": 5,
+        "pin": 17,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key12_debounce_interval": 5,
+      "key13_code": 544,
+      "key13_io": {
+        "bank": 5,
+        "pin": 3,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key13_debounce_interval": 5,
+      "key14_code": 545,
+      "key14_io": {
+        "bank": 5,
+        "pin": 5,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key14_debounce_interval": 5,
+      "key15_code": 546,
+      "key15_io": {
+        "bank": 5,
+        "pin": 4,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key15_debounce_interval": 5,
+      "key16_code": 547,
+      "key16_io": {
+        "bank": 5,
+        "pin": 7,
+        "mux": 0,
+        "pull": -1,
+        "drive": -1,
+        "data": 0
+      },
+      "key16_debounce_interval": 5
+    }
+  }
+}

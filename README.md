@@ -1,1 +1,27 @@
 # Prugo-R36S-Firmware
+
+Experimental port of [goodluckOS](https://github.com/CodeZombie/goodluckOS) for the Gaminja Batocera R36S clone, Allwinner A33/R16-family, SC3051 display. **Not flashable yet.** No factory-card backup required; use a separate test SD card. Never bypass the upstream compatibility gate.
+
+Upstream baseline: [4598a3f](https://github.com/CodeZombie/goodluckOS/commit/4598a3f911a5db88f2579b317db30e7d1064ebec). GPL-2.0. See LICENSE. No vendor binaries, ROMs or credentials are committed.
+
+## Reproduce analysis
+- `python tools/inspect_gaminja.py R36S_boot.bin -o full-profile.json`
+- `python tools/audit_boot.py R36S_boot.bin`
+- `python -m unittest discover -s tests -v`
+
+The checked-in hardware JSON is a curated subset of the verified factory FEX. The inspector emits the full selected sections. FEX offset 0x1392000, 43008 bytes, 84 sections. The raw dump stays local.
+
+## Current gates
+| Subsystem | Factory evidence | GA36 baseline | Next |
+|---|---|---|---|
+| CPU | A33/R16 family, 1008 MHz boot | A33 up to 1200 MHz | Keep stock limits; confirm OPP |
+| LCD | SC3051, 640x480, four DSI lanes | JD9366 | Recover exact panel init and power sequence |
+| DSI | DLDO3 2800 mV, ELDO2 1800 mV, DC1SW | DLDO3 3000 mV, DC1SW | Verify regulator sequence before enabling |
+| Backlight | PWM0 50 kHz | 20 kHz | Translate stock settings |
+| SD detect | PE2 / PE1 | PB4 / broken-cd | Validate mux/polarity |
+| Input | ADC joystick and GPIO keys | UART joystick | Identify ADC chip and protocol |
+| Boot | TFGPT001, legacy uImage/uInitrd | MBR, Android boot | Establish actual SD boot chain before packaging |
+
+Factory values are evidence, not measured electrical specifications. No GA36 power/charging defaults, overclocking or blind flashing. Initial target: diagnostic kernel with verified boot and conservative hardware configuration, panel disabled until verified. Related upstream [issue #152](https://github.com/CodeZombie/goodluckOS/issues/152) concerns a different LCD variant.
+
+See [boot evidence](docs/boot-evidence.md). Current CI is validation only; no deploy or firmware image.

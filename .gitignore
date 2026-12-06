@@ -1,0 +1,7 @@
+*.img
+*.bin
+*.zip
+__pycache__/
+*.pyc
+full-profile.json
+out/
