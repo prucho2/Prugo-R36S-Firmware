@@ -33,3 +33,6 @@ The [compile-only SC3051 draft](docs/sc3051-draft.md) implements the recovered D
 
 ## Gaminja board and ADC
 [Board and PY32 evidence](docs/gaminja-board-py32.md): corrected ADC selection (PY32, not ADS1015), 17 GPIO keys, disabled board DTS, and ARM cross-compile workflow. The first cross-compile uses Linux v6.12 as an API baseline. Artifacts are explicitly not flashable.
+
+## Stock boot diagnostic 01
+A separate stock-kernel diagnostic prefix has been generated and verified offline from the 34 MiB factory dump. [Reproduction and limitations](docs/boot-diagnostic-01.md). No vendor binaries or games are stored in the repository. Actual test on the console is still required.

@@ -1,0 +1,24 @@
+name: Stock boot diagnostic build
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  diagnostic:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compiler
+        run: sudo apt-get update && sudo apt-get install -y clang lld
+      - name: Build freestanding ARM init
+        run: |
+          mkdir -p out
+          clang --target=arm-linux-gnueabihf -march=armv7-a -marm -mfloat-abi=soft -Os -fno-builtin -fno-stack-protector -fno-unwind-tables -fno-asynchronous-unwind-tables -fno-pic -fno-pie -nostdlib -static -fuse-ld=lld -Wl,-e,_start -Wl,--build-id=none diagnostic/diagnostic.c -o out/init
+          readelf -h out/init
+          readelf -h out/init | grep -E 'Machine:.*ARM'
+          python -m unittest discover -s tests -v
+          cp diagnostic/build_boot_diag.py out/
+          (cd out && sha256sum init build_boot_diag.py > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stock-boot-diagnostic-builder-NOT-A-DISK-IMAGE
+          path: out/
