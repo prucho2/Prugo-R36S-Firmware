@@ -25,3 +25,6 @@ The checked-in hardware JSON is a curated subset of the verified factory FEX. Th
 Factory values are evidence, not measured electrical specifications. No GA36 power/charging defaults, overclocking or blind flashing. Initial target: diagnostic kernel with verified boot and conservative hardware configuration, panel disabled until verified. Related upstream [issue #152](https://github.com/CodeZombie/goodluckOS/issues/152) concerns a different LCD variant.
 
 See [boot evidence](docs/boot-evidence.md). Current CI is validation only; no deploy or firmware image.
+
+## SC3051 analysis
+The exact factory panel command table has been located and extracted locally (155 DCS writes, two delays). See [SC3051 analysis](docs/sc3051-analysis.md) for reproduction, evidence and outstanding safety gates. Still no bootable image.

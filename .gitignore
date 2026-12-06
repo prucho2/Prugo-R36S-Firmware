@@ -4,4 +4,5 @@
 __pycache__/
 *.pyc
 full-profile.json
+sc3051-sequence.json
 out/
