@@ -34,3 +34,32 @@ class RepackTests(unittest.TestCase):
         with patch.object(r,'FACTORY_HASH',self.digest):
             with self.assertRaisesRegex(ValueError,'capacity'):
                 r.repack(self.factory,kernel(bytes(9*1024*1024)),uimage(b'init'))
+
+    def test_service_update_preserves_rollback_and_bounds(self):
+        old_k, old_i = kernel(b'old kernel'), uimage(b'old init')
+        with patch.object(r,'FACTORY_HASH',self.digest):
+            prefix = r.repack(self.factory,old_k,old_i)
+        h = hashlib.sha256(prefix).hexdigest()
+        fat_h = hashlib.sha256(prefix[r.BOOT:r.END]).hexdigest()
+        k, i = kernel(b'new kernel'), uimage(b'new init')
+        with patch.object(r,'SERVICE_02B_HASH',h), patch.object(r,'SERVICE_02B_FAT_HASH',fat_h):
+            manifest, old, new = r.prepare_service_update(prefix,k,i)
+            self.assertEqual(old,prefix[r.BOOT:r.END])
+            self.assertEqual(len(new),8*1024*1024)
+            self.assertEqual(manifest['first_lba'],50688)
+            self.assertEqual(manifest['sector_count'],16384)
+            self.assertEqual(manifest['rollback_fat_sha256'],fat_h)
+            candidate = prefix[:r.BOOT]+new+prefix[r.END:]
+            self.assertEqual(manifest['prefix_after_sha256'],hashlib.sha256(candidate).hexdigest())
+            self.assertEqual(FAT12(candidate).read(r.NAMES[0]),k)
+            self.assertEqual(FAT12(candidate).read(r.NAMES[1]),i)
+            self.assertEqual(candidate[:r.BOOT]+old+candidate[r.END:],prefix)
+            with self.assertRaisesRegex(ValueError,'not the verified'):
+                r.prepare_service_update(bytes(r.SIZE),k,i)
+            with self.assertRaisesRegex(ValueError,'capacity'):
+                r.prepare_service_update(prefix,kernel(bytes(9*1024*1024)),i)
+            with self.assertRaises(ValueError):
+                r.prepare_service_update(prefix,k,b'invalid'*10)
+        with patch.object(r,'SERVICE_02B_HASH',h), patch.object(r,'SERVICE_02B_FAT_HASH','0'*64):
+            with self.assertRaisesRegex(ValueError,'FAT digest'):
+                r.prepare_service_update(prefix,k,i)
