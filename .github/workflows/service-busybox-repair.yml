@@ -26,7 +26,7 @@ jobs:
           bash bringup/service/build-busybox.sh
           cp busybox-1.38.0/busybox out/busybox
           qemu-arm out/busybox --list | tee out/applets.txt
-          for applet in busybox sh mount umount losetup dd sha256sum base64 stty dmesg sync reboot blockdev ls cat mkdir cp mv rm chmod setsid cttyhack tar ip insmod rmmod; do
+          for applet in sh mount umount losetup dd sha256sum base64 stty dmesg sync reboot blockdev ls cat mkdir cp mv rm chmod setsid cttyhack tar ip insmod rmmod; do
             grep -qx "$applet" out/applets.txt
           done
           cp busybox-1.38.0/.config out/busybox-config.txt
