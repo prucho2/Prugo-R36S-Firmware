@@ -1,0 +1,37 @@
+name: Publish TEST01D USB component
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/publish-test01d.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify exact completed builds
+        run: |
+          set -euo pipefail
+          mkdir -p new old release
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16016563170/zip > new.zip
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16014709724/zip > old.zip
+          echo 'fe8c5bfdee10843345b03bf62f0fbb7da28032b1313bb939f3fd67707ee1337e  new.zip' | sha256sum -c -
+          echo '317c2ebac7593bc04c9ac201d7fb081d9167084c8b117f2bbff890888a55e5b9  old.zip' | sha256sum -c -
+          unzip -q new.zip -d new
+          unzip -q old.zip -d old
+          (cd new && sha256sum -c SHA256SUMS)
+          (cd old && sha256sum -c SHA256SUMS)
+          cmp old/uInitrd new/uInitrd
+          cp new/uImage release/
+          cp old/SHA256SUMS release/TEST01C-SHA256SUMS
+          (cd release && sha256sum uImage > uImage.sha256 && cat uImage.sha256 TEST01C-SHA256SUMS)
+      - name: Publish immutable kernel candidate
+        run: |
+          set -euo pipefail
+          gh release create TEST01D-components release/* --repo "$GITHUB_REPOSITORY" --target 961b35de37ff0cda96295b49ab120a8bc00f5ef0 --prerelease --latest=false --title "TEST01D display kernel candidate" --notes "Kernel-only experimental update for exact TEST01C. Existing initramfs retained byte-for-byte. Hardware display correction unverified. Not an unattended OTA installer."
+          gh release view TEST01D-components --repo "$GITHUB_REPOSITORY" --json url,assets
