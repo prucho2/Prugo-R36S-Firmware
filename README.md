@@ -28,3 +28,5 @@ See [boot evidence](docs/boot-evidence.md). Current CI is validation only; no de
 
 ## SC3051 analysis
 The exact factory panel command table has been located and extracted locally (155 DCS writes, two delays). See [SC3051 analysis](docs/sc3051-analysis.md) for reproduction, evidence and outstanding safety gates. Still no bootable image.
+
+The [compile-only SC3051 draft](docs/sc3051-draft.md) implements the recovered DCS data and DRM timings; local compilation passed against Linux 6.12 headers. It is not registered as a panel driver and is not a flashable firmware.
