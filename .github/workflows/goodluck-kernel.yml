@@ -54,7 +54,7 @@ jobs:
         run: |
           make -C linux ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- CC="ccache arm-linux-gnueabihf-gcc" sunxi_defconfig
           cfg=linux/scripts/config
-          for opt in ARM_APPENDED_DTB ARM_ATAG_DTB_COMPAT BLK_DEV_INITRD DEVTMPFS PROC_FS SYSFS VFP NEON EXT4_FS VFAT_FS DRM DRM_MIPI_DSI I2C; do
+          for opt in ARM_APPENDED_DTB ARM_ATAG_DTB_COMPAT BLK_DEV_INITRD DEVTMPFS PROC_FS SYSFS VFP NEON EXT4_FS VFAT_FS DRM DRM_MIPI_DSI DRM_SUN4I DRM_SUN6I_MIPI_DSI BACKLIGHT_CLASS_DEVICE I2C; do
             "$cfg" --file linux/.config --enable "$opt"
           done
           for opt in CPU_FREQ MFD_AXP20X_RSB MFD_AXP20X_I2C REGULATOR_AXP20X BATTERY_AXP20X CMDLINE_FORCE; do
@@ -68,8 +68,10 @@ jobs:
         run: |
           cp kernel-draft/sun8i-a33-prugo-gaminja-draft.dts linux/arch/arm/boot/dts/allwinner/
           cp kernel-draft/panel-sc3051-draft.c kernel-draft/sc3051-sequence.h linux/drivers/gpu/drm/panel/
+          cp kernel-draft/panel-sc3051-port.c linux/drivers/gpu/drm/panel/
+          printf '\nobj-y += prugo-sc3051.o\nprugo-sc3051-y := panel-sc3051-draft.o panel-sc3051-port.o\n' >> linux/drivers/gpu/drm/panel/Makefile
           cp kernel-draft/py32-draft.c linux/drivers/input/joystick/
-          make -C linux -j"$(nproc)" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- CC="ccache arm-linux-gnueabihf-gcc" zImage allwinner/sun8i-a33-prugo-gaminja-draft.dtb drivers/gpu/drm/panel/panel-sc3051-draft.o drivers/input/joystick/py32-draft.o
+          make -C linux -j"$(nproc)" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- CC="ccache arm-linux-gnueabihf-gcc" zImage allwinner/sun8i-a33-prugo-gaminja-draft.dtb drivers/gpu/drm/panel/panel-sc3051-port.o drivers/input/joystick/py32-draft.o
           mkdir -p out
           cp linux/arch/arm/boot/zImage out/
           cp linux/arch/arm/boot/dts/allwinner/sun8i-a33-prugo-gaminja-draft.dtb out/board.dtb

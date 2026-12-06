@@ -1,0 +1,63 @@
+name: GoodluckOS userspace - Gaminja staging
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/goodluck-userspace.yml'
+      - 'userspace/**'
+permissions:
+  contents: read
+concurrency:
+  group: goodluck-userspace-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  home:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch upstream and build home archive
+        run: |
+          bash userspace/fetch-upstream.sh
+          cd upstream/home
+          bash build.sh
+          tar -tf out/home.tar > out/home-files.txt
+          sha256sum out/home.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gaminja-home-upstream-STAGING
+          path: upstream/home/out/
+  rootfs:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Buildroot host tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential libncurses-dev file wget cpio unzip rsync bc python3 perl git patch gzip bzip2 tar findutils libssl-dev
+          df -h .
+      - name: Fetch pinned userspace
+        run: bash userspace/fetch-upstream.sh
+      - name: Stage Gaminja restrictions
+        run: bash userspace/stage-rootfs.sh upstream/rootfs
+      - name: Build upstream Buildroot userspace
+        run: |
+          base="$PWD/upstream/rootfs"
+          git clone --depth 1 -b 2026.08-rc2 https://gitlab.com/buildroot.org/buildroot.git "$base/buildroot"
+          printf 'name: GOODLUCKOS\ndesc: Gaminja staging\n' > "$base/external.desc"
+          printf 'include $(sort $(wildcard $(BR2_EXTERNAL_GOODLUCKOS_PATH)/package/*/*.mk))\n' > "$base/external.mk"
+          printf 'source "%s/package/Config.in"\n' "$base" > "$base/Config.in"
+          mkdir -p "$base/out"
+          git -C "$base/buildroot" rev-parse HEAD > "$base/out/buildroot-revision.txt"
+          make -C "$base/buildroot" O="$base/out" BR2_EXTERNAL="$base" goodluck_defconfig
+          make -C "$base/buildroot" O="$base/out" BR2_EXTERNAL="$base" BR2_DL_DIR="$base/dl"
+          test -s "$base/out/images/rootfs.tar"
+          bash userspace/verify-rootfs.sh "$base/out/images/rootfs.tar"
+          mkdir -p artifacts
+          cp "$base/out/images/rootfs.tar" "$base/out/.config" "$base/out/buildroot-revision.txt" artifacts/
+          (cd artifacts && sha256sum rootfs.tar .config buildroot-revision.txt > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gaminja-goodluck-rootfs-STAGING-NOT-FLASHABLE
+          path: artifacts/
+          include-hidden-files: true

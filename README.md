@@ -47,3 +47,6 @@ Diagnostic 02 passed on physical hardware; both MMC devices and I2C registration
 
 ## Diagnostic 03 results
 [Physical live hardware evidence and boot FAT repacking](docs/diagnostic-03-results.md). No PMIC activation and no flashable mainline image yet.
+
+## Parallel firmware build
+[Kernel integration and separate userspace/HOME staging](docs/parallel-firmware-build.md). No flashable image yet.
