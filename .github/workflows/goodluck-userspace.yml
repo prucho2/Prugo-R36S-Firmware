@@ -40,16 +40,75 @@ jobs:
         run: bash userspace/fetch-upstream.sh
       - name: Stage Gaminja restrictions
         run: bash userspace/stage-rootfs.sh upstream/rootfs
-      - name: Build upstream Buildroot userspace
+      - name: Configure pinned Buildroot and compiler cache
+        id: config
         run: |
+          set -euo pipefail
           base="$PWD/upstream/rootfs"
           git clone --depth 1 -b 2026.08-rc2 https://gitlab.com/buildroot.org/buildroot.git "$base/buildroot"
           printf 'name: GOODLUCKOS\ndesc: Gaminja staging\n' > "$base/external.desc"
           printf 'include $(sort $(wildcard $(BR2_EXTERNAL_GOODLUCKOS_PATH)/package/*/*.mk))\n' > "$base/external.mk"
           printf 'source "%s/package/Config.in"\n' "$base" > "$base/Config.in"
-          mkdir -p "$base/out"
+          mkdir -p "$base/out" "$base/dl" "$PWD/.rootfs-ccache"
           git -C "$base/buildroot" rev-parse HEAD > "$base/out/buildroot-revision.txt"
           make -C "$base/buildroot" O="$base/out" BR2_EXTERNAL="$base" goodluck_defconfig
+          sed -i '/^# BR2_CCACHE is not set$/d; /^BR2_CCACHE=/d; /^BR2_CCACHE_DIR=/d; /^BR2_CCACHE_INITIAL_SETUP=/d' "$base/out/.config"
+          printf 'BR2_CCACHE=y\nBR2_CCACHE_DIR="%s/.rootfs-ccache"\nBR2_CCACHE_INITIAL_SETUP="--max-size=2G"\n' "$PWD" >> "$base/out/.config"
+          make -C "$base/buildroot" O="$base/out" BR2_EXTERNAL="$base" olddefconfig
+          grep -qx BR2_CCACHE=y "$base/out/.config"
+          fingerprint="$( { cat "$base/out/.config" "$base/out/buildroot-revision.txt"; git -C upstream rev-parse HEAD; sha256sum userspace/*.sh; printf '%s\n' "$PWD" "${ImageOS:-unknown}" "${ImageVersion:-unknown}"; gcc --version; } | sha256sum | cut -d' ' -f1)"
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+      - name: Restore previous checkpoint (same configuration and runner image)
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            upstream/rootfs/out
+            upstream/rootfs/dl
+            .rootfs-ccache
+          key: rootfs-v2-${{ steps.config.outputs.fingerprint }}-${{ github.run_id }}-${{ github.run_attempt }}-checkpoint
+          restore-keys: |
+            rootfs-v2-${{ steps.config.outputs.fingerprint }}-
+      - name: Build toolchain first
+        run: |
+          base="$PWD/upstream/rootfs"
+          make -C "$base/buildroot" O="$base/out" BR2_EXTERNAL="$base" BR2_DL_DIR="$base/dl" toolchain
+      - name: Measure toolchain checkpoint
+        id: toolchain_size
+        run: |
+          du -sh upstream/rootfs/out upstream/rootfs/dl .rootfs-ccache
+          mb="$(du -smc upstream/rootfs/out upstream/rootfs/dl .rootfs-ccache | tail -1 | cut -f1)"
+          echo "save=$([ "$mb" -le 6000 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Save completed toolchain checkpoint
+        if: steps.toolchain_size.outputs.save == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            upstream/rootfs/out
+            upstream/rootfs/dl
+            .rootfs-ccache
+          key: rootfs-v2-${{ steps.config.outputs.fingerprint }}-${{ github.run_id }}-${{ github.run_attempt }}-toolchain
+      - name: Build host gettext separately
+        run: |
+          base="$PWD/upstream/rootfs"
+          make -C "$base/buildroot" O="$base/out" BR2_EXTERNAL="$base" BR2_DL_DIR="$base/dl" host-gettext
+      - name: Measure host checkpoint
+        id: host_size
+        run: |
+          du -sh upstream/rootfs/out upstream/rootfs/dl .rootfs-ccache
+          mb="$(du -smc upstream/rootfs/out upstream/rootfs/dl .rootfs-ccache | tail -1 | cut -f1)"
+          echo "save=$([ "$mb" -le 6000 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Save completed host checkpoint
+        if: steps.host_size.outputs.save == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            upstream/rootfs/out
+            upstream/rootfs/dl
+            .rootfs-ccache
+          key: rootfs-v2-${{ steps.config.outputs.fingerprint }}-${{ github.run_id }}-${{ github.run_attempt }}-host
+      - name: Build remaining upstream Buildroot userspace
+        run: |
+          base="$PWD/upstream/rootfs"
           make -C "$base/buildroot" O="$base/out" BR2_EXTERNAL="$base" BR2_DL_DIR="$base/dl"
           test -s "$base/out/images/rootfs.tar"
           bash userspace/verify-rootfs.sh "$base/out/images/rootfs.tar"
