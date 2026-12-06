@@ -1,0 +1,68 @@
+name: Publish TEST01 components
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/publish-test01.yml'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: publish-test01-components
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify completed TEST01 artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p boot fs release
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16009759031/zip > boot.zip
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16008359606/zip > fs.zip
+          echo 'a3aa36e6a80deef346802cc2da196d7968fdfb77588f32c018ca45337b90c411  boot.zip' | sha256sum -c -
+          echo 'e368ce437f2a2b1e1d378d852ea69b0b274b3052ef2d6089002fa71eeccbfa44  fs.zip' | sha256sum -c -
+          unzip -q boot.zip -d boot
+          unzip -q fs.zip -d fs
+          (cd boot && sha256sum -c SHA256SUMS)
+          (cd fs && sha256sum -c SHA256SUMS)
+      - name: Package separate immutable component assets
+        run: |
+          set -euo pipefail
+          cp boot/uImage boot/uInitrd boot/board.dtb boot/zImage boot/kernel-config.txt boot/init release/
+          cp boot.zip release/TEST01-boot.zip
+          cp fs.zip release/TEST01-filesystems.zip
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          p=Path('release')
+          assets=[]
+          for f in sorted(p.iterdir()):
+              with f.open('rb') as stream:
+                  digest=hashlib.file_digest(stream,'sha256').hexdigest()
+              assets.append({'name':f.name,'bytes':f.stat().st_size,'sha256':digest})
+          (p/'manifest.json').write_text(json.dumps({
+              'schema':1,'version':'TEST01','channel':'experimental',
+              'board':'gaminja-a33-sc3051','installable_ota':False,
+              'source_commit':'e3000a5fc0e3a3fcc249c1b2c05af729da404c41',
+              'boot_artifact_id':16009759031,'filesystem_artifact_id':16008359606,
+              'assets':assets},indent=2)+'\n')
+          PY
+          (cd release && sha256sum * > SHA256SUMS)
+      - name: Publish public experimental release
+        run: |
+          set -euo pipefail
+          tag=TEST01-components
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; refusing to overwrite versioned assets"
+            exit 1
+          fi
+          gh release create "$tag" release/* --repo "$GITHUB_REPOSITORY" \
+            --target e3000a5fc0e3a3fcc249c1b2c05af729da404c41 \
+            --title "TEST01 — experimental system components" --prerelease --latest=false \
+            --notes "Verified build outputs, not a ready OTA installer or standalone flashable IMG. Hardware boot unverified. Use the owner-provided original boot prefix and the repository assembler for initial installation. uImage contains the appended DTB; board.dtb alone is not a boot update. Factory bootloader and game ROMs are not distributed. Do not overwrite user HOME for normal upgrades."
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,tagName,isPrerelease,assets
