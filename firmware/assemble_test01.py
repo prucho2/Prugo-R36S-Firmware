@@ -80,7 +80,7 @@ def assemble(prefix_path,kernel_dir,fs_dir,output):
     if b'Prugo Gaminja TEST01\0' not in dt or b'prugo,gaminja-py32-gamepad\0' not in dt:
         raise ValueError('wrong target board DTB')
     cfg=kernel_dir.joinpath('kernel-config.txt').read_text()
-    for opt in ('DRM_LIMA','DRM_SUN6I_MIPI_DSI','MFD_AXP20X_RSB','REGULATOR_AXP20X','BLK_DEV_LOOP','USB_G_SERIAL'):
+    for opt in ('DRM_LIMA','DRM_SUN6I_DSI','MFD_AXP20X_RSB','REGULATOR_AXP20X','BLK_DEV_LOOP','USB_G_SERIAL'):
         if f'CONFIG_{opt}=y\n' not in cfg:
             raise ValueError('missing target kernel option: '+opt)
     kernel=kernel_dir.joinpath('uImage').read_bytes()
