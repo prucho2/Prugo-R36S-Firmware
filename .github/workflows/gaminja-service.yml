@@ -1,0 +1,100 @@
+name: Gaminja USB service environment - build only
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/gaminja-service.yml'
+      - 'bringup/service/**'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 1G
+      CCACHE_COMPILERCHECK: content
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      KBUILD_BUILD_TIMESTAMP: "2026-12-06 00:00:00 UTC"
+      KBUILD_BUILD_USER: prugo
+      KBUILD_BUILD_HOST: github-actions
+      KBUILD_BUILD_VERSION: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cross compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabihf binutils-arm-linux-gnueabihf bc bison flex libssl-dev libelf-dev u-boot-tools ccache libc6-dev-armhf-cross curl bzip2 qemu-user
+      - name: Identify compiler
+        id: compiler
+        run: |
+          fingerprint="$(arm-linux-gnueabihf-gcc --version | sha256sum | cut -d' ' -f1)"
+          echo "fingerprint=$fingerprint" >> "$GITHUB_OUTPUT"
+      - name: Restore ARM compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-v1-${{ runner.os }}-arm-5fce1616-${{ steps.compiler.outputs.fingerprint }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ccache-v1-${{ runner.os }}-arm-5fce1616-${{ steps.compiler.outputs.fingerprint }}-
+      - name: Initialise compiler cache statistics
+        run: |
+          ccache --zero-stats
+          ccache --show-config
+      - name: Fetch pinned goodluckOS kernel baseline
+        run: |
+          git init linux
+          git -C linux remote add origin https://github.com/gregkh/linux.git
+          git -C linux fetch --depth=1 origin refs/tags/v7.2.9
+          git -C linux checkout --detach FETCH_HEAD
+          test "$(git -C linux rev-parse HEAD)" = 5fce161649b4d779d1b76d9fcd52dc77779774b8
+      - name: Configure service kernel
+        run: |
+          make -C linux ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- CC="ccache arm-linux-gnueabihf-gcc" sunxi_defconfig
+          cfg=linux/scripts/config
+          for opt in ARM_APPENDED_DTB ARM_ATAG_DTB_COMPAT BLK_DEV_INITRD DEVTMPFS PROC_FS SYSFS VFP NEON EXT4_FS VFAT_FS DRM DRM_MIPI_DSI DRM_SUN4I DRM_SUN6I_MIPI_DSI BACKLIGHT_CLASS_DEVICE I2C USB_GADGET USB_MUSB_HDRC USB_MUSB_GADGET USB_MUSB_SUNXI NOP_USB_XCEIV PHY_SUN4I_USB EXTCON USB_G_SERIAL SERIAL_8250 SERIAL_8250_CONSOLE SERIAL_8250_DW DEVTMPFS_MOUNT MMC MMC_BLOCK MMC_SUNXI BLK_DEV_LOOP MODULES KEXEC USB_CONFIGFS USB_CONFIGFS_ACM USB_CONFIGFS_NCM CONFIGFS_FS RD_GZIP; do
+            "$cfg" --file linux/.config --enable "$opt"
+          done
+          for opt in CPU_FREQ MFD_AXP20X_RSB MFD_AXP20X_I2C REGULATOR_AXP20X BATTERY_AXP20X USB_MUSB_HOST USB_MUSB_DUAL_ROLE CPU_IDLE CMDLINE_EXTEND; do
+            "$cfg" --file linux/.config --disable "$opt"
+          done
+          "$cfg" --file linux/.config --enable CMDLINE_FORCE
+          "$cfg" --file linux/.config --set-str CMDLINE "console=ttyS0,115200 rdinit=/init mem=480M clk_ignore_unused regulator_ignore_unused panic=0"
+          make -C linux ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- CC="ccache arm-linux-gnueabihf-gcc" olddefconfig
+          for opt in ARM_APPENDED_DTB ARM_ATAG_DTB_COMPAT BLK_DEV_INITRD USB_GADGET USB_MUSB_GADGET USB_MUSB_SUNXI USB_G_SERIAL PHY_SUN4I_USB CMDLINE_FORCE MMC MMC_BLOCK MMC_SUNXI BLK_DEV_LOOP KEXEC USB_CONFIGFS USB_CONFIGFS_ACM USB_CONFIGFS_NCM RD_GZIP; do
+            grep -qx "CONFIG_${opt}=y" linux/.config
+          done
+      - name: Build service kernel
+        run: |
+          python bringup/service/make_dts.py kernel-draft/sun8i-a33-prugo-gaminja-draft.dts linux/arch/arm/boot/dts/allwinner/sun8i-a33-prugo-gaminja-service.dts
+          make -C linux -j"$(nproc)" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- CC="ccache arm-linux-gnueabihf-gcc" zImage allwinner/sun8i-a33-prugo-gaminja-service.dtb
+          mkdir -p out
+          cp linux/arch/arm/boot/zImage out/
+          cp linux/arch/arm/boot/dts/allwinner/sun8i-a33-prugo-gaminja-service.dtb out/board.dtb
+          cp linux/.config out/kernel-config.txt
+          cat out/zImage out/board.dtb > out/zImage-with-dtb
+          mkimage -A arm -O linux -T kernel -C none -a 0x40008000 -e 0x40008000 -n 'Prugo Gaminja service' -d out/zImage-with-dtb out/uImage
+          python kernel-build/verify_legacy.py out/uImage out/zImage out/board.dtb | tee out/boot-layout.txt
+      - name: Build static service BusyBox
+        run: |
+          bash bringup/service/build-busybox.sh
+          cp busybox-1.38.0/busybox out/busybox
+          qemu-arm out/busybox --list > out/applets.txt
+          for applet in sh mount umount losetup dd sha256sum base64 stty dmesg sync reboot blockdev ls cat mkdir cp mv rm chmod setsid cttyhack tar ip insmod rmmod; do
+            grep -qx "$applet" out/applets.txt
+          done
+          cp busybox-1.38.0/.config out/busybox-config.txt
+      - name: Package service initramfs
+        run: |
+          python bringup/service/make_initrd.py out/busybox out/uInitrd
+          python -c 'from pathlib import Path; p=Path("out"); assert sum((p.joinpath(n).stat().st_size+4095)//4096 for n in ("uImage","uInitrd")) <= 8359936//4096'
+          cp bringup/service/serial_service.py out/
+          (cd out && sha256sum zImage board.dtb uImage uInitrd busybox kernel-config.txt busybox-config.txt serial_service.py > SHA256SUMS)
+      - name: Report compiler cache statistics
+        if: always()
+        run: ccache --show-stats | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gaminja-service-BUILD-ONLY-DO-NOT-FLASH
+          path: out/
