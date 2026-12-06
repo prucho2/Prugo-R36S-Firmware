@@ -11,7 +11,8 @@
     "legacy_kernel_lba": 50688,
     "rootfs_layout": "unresolved",
     "vendor_boot_chain_tested": true,
-    "new_kernel_boot_tested": false
+    "new_kernel_boot_tested": true,
+    "tested_kernel": "7.2.9-g5fce161649b4"
   },
   "panel": {
     "controller": "sc3051",
@@ -63,9 +64,11 @@
   "usb": {
     "controller": "Allwinner A33 OTG",
     "id_gpio": "PH8",
-    "data_port_verified": false,
-    "debug_mode": "disabled-until-verified",
-    "authentication": "key-only-when-enabled"
+    "data_port_verified": true,
+    "debug_mode": "CDC ACM read-only diagnostic physically verified",
+    "authentication": "key-only-when-enabled",
+    "tested_host_port": "COM18",
+    "remote_commands_verified": false
   },
   "audio": {
     "amp_gpio": "PH9",

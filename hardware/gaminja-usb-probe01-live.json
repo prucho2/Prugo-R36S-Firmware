@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "source": "physical console USB PROBE 01, Bridge SERIAL_CAPTURE, 2026-12-06T16:50:18Z",
+  "run_id": 47672217849,
+  "artifact_id": 15997681357,
+  "windows_port": "COM18",
+  "kernel": "7.2.9-g5fce161649b4",
+  "architecture": "armv7l",
+  "cpus": 4,
+  "memtotal_kib": 473488,
+  "mem_limit_mib": 480,
+  "pid1": true,
+  "usb_cdc_acm": true,
+  "bridge_read": true,
+  "interactive": false,
+  "display": "stock bootloader splash persists; no new display driver test",
+  "warnings": [
+    "Lima missing mali regulator",
+    "Lima cooling device registration failed",
+    "initial UDC unavailable then g_serial ready",
+    "PB dummy regulator",
+    "generic PHY exclusive dummy VBUS supply warning",
+    "no soundcards"
+  ],
+  "gpu_probe": true,
+  "charging_verified": false
+}
