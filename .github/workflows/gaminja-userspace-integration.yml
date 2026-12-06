@@ -1,0 +1,50 @@
+name: Gaminja userspace integration - offline staging
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/gaminja-userspace-integration.yml'
+      - 'board/gaminja/adapt_rootfs.py'
+      - 'board/gaminja/board-policy.json'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  adapt:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Retrieve exact completed userspace artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p input/rootfs input/home output
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16004929999/zip > input/rootfs.zip
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16001710699/zip > input/home.zip
+          printf '%s  %s\n' 085d8fe35f6e7cb6f331fe83deba4c3a5d8bd7d2da6ab7444d233f1ceb22c5d4 input/rootfs.zip 4ff2005aee48e64240b696f8175a2cd1ddaedba05e2ba30e6a774e8eeeea2377 input/home.zip | sha256sum -c -
+          unzip -q input/rootfs.zip -d input/rootfs
+          unzip -q input/home.zip -d input/home
+          (cd input/rootfs && sha256sum -c SHA256SUMS)
+          test -s input/rootfs/rootfs.tar
+          test -s input/home/home.tar
+      - name: Validate and adapt existing archive without rebuilding
+        run: |
+          set -euo pipefail
+          python -m unittest discover -s tests -v
+          bash userspace/verify-rootfs.sh input/rootfs/rootfs.tar
+          python board/gaminja/adapt_rootfs.py input/rootfs/rootfs.tar output/gaminja-rootfs-staging.tar | tee output/adaptation-report.txt
+          bash userspace/verify-rootfs.sh output/gaminja-rootfs-staging.tar
+          tar -tf output/gaminja-rootfs-staging.tar | grep -Fx 'usr/share/prugo/board-policy.json'
+          cp input/home/home.tar output/
+          tar -tf output/home.tar > output/home-files.txt
+          cp input/rootfs/buildroot-revision.txt output/
+          cp board/gaminja/board-policy.json output/
+          printf '%s\n' 'STAGING ONLY - NOT BOOTABLE OR FLASHABLE' 'Source run: 47681949019' 'Rootfs artifact: 16004929999' 'Home artifact: 16001710699' > output/README.txt
+          (cd output && sha256sum gaminja-rootfs-staging.tar home.tar board-policy.json > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gaminja-userspace-integrated-STAGING-NOT-FLASHABLE
+          path: output/
+          if-no-files-found: error
