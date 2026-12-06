@@ -62,12 +62,14 @@ static void stage(const char *message)
 /* Persistent local development console. Isolated mount namespace preserves
  * RAM root and devtmpfs even after the system PID1 switches root. Do not call
  * service_main(): it makes all disks read-only and would break live HOME. */
-static void maintenance(void)
+static void maintenance(int ready)
 {
     if(unshare(CLONE_NEWNS)<0 || mount(NULL,"/",NULL,MS_REC|MS_PRIVATE,NULL)<0) _exit(120);
     setenv("PATH","/bin",1);setenv("PS1","prugo-test01# ",1);
     mount("tmpfs","/tmp","tmpfs",MS_NOSUID|MS_NODEV,"mode=1777,size=64m");
     install_applets();
+    if(write(ready,"R",1)!=1) _exit(122);
+    close(ready);
     for(;;){
         int fd=open("/dev/ttyGS0",O_RDWR|O_NOCTTY|O_NONBLOCK|O_CLOEXEC);
         if(fd<0){sleep(1);continue;}
@@ -162,9 +164,15 @@ int main(void)
     mount("devtmpfs","/dev","devtmpfs",MS_NOSUID,"mode=0755");
     if(mount(NULL,"/",NULL,MS_REC|MS_PRIVATE,NULL)<0) return service_main();
     stage("TEST01B: native init started\n");
+    int ready[2];
+    if(pipe(ready)<0) return service_main();
     pid_t console=fork();
-    if(console==0){maintenance();_exit(121);}
-    if(console<0) return service_main();
+    if(console==0){close(ready[0]);maintenance(ready[1]);_exit(121);}
+    close(ready[1]);
+    char ack=0;
+    int ok=read(ready[0],&ack,1)==1 && ack=='R';
+    close(ready[0]);
+    if(console<0 || !ok) return service_main();
     if(try_system()<0){for(;;){int status;pid_t p=waitpid(console,&status,WNOHANG);if(p==console) return service_main();sleep(1);}}
     return 1;
 }
