@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "board_id": "prugo-gaminja-a33-sc3051",
+  "board_sources": [
+    "hardware/gaminja-sc3051.json",
+    "hardware/gaminja-live-diag03.json"
+  ],
+  "upstream_userspace": "4598a3f911a5db88f2579b317db30e7d1064ebec",
+  "boot": {
+    "layout": "TFGPT001",
+    "legacy_kernel_lba": 50688,
+    "rootfs_layout": "unresolved",
+    "vendor_boot_chain_tested": true,
+    "new_kernel_boot_tested": false
+  },
+  "panel": {
+    "controller": "sc3051",
+    "width": 640,
+    "height": 480,
+    "lanes": 4,
+    "reset_gpio": "PH4",
+    "rail_names": [
+      "axp22_dc1sw",
+      "axp22_eldo2",
+      "axp22_dldo3"
+    ],
+    "observed_iovcc_uv": 1800000,
+    "observed_avdd_uv": 2800000,
+    "wire_format": null,
+    "video_flags": null,
+    "enabled": false
+  },
+  "input": {
+    "adc": "PY32",
+    "bus": 0,
+    "address": 46,
+    "channels": [
+      0,
+      2,
+      3,
+      1
+    ],
+    "digital_gpio_count": 17,
+    "physical_event_mapping": null,
+    "enabled": false
+  },
+  "storage": {
+    "mmc0_detect": "PE2",
+    "mmc1_detect": "PE1",
+    "both_detected_stock": true,
+    "card_detect_polarity_verified": false,
+    "secondary_import": "explicit-read-only",
+    "enabled": false
+  },
+  "power": {
+    "family": "AXP22",
+    "exact_variant": null,
+    "bus": null,
+    "allow_voltage_changes": false,
+    "allow_charge_control": false,
+    "allow_cpu_frequency_changes": false
+  },
+  "usb": {
+    "controller": "Allwinner A33 OTG",
+    "id_gpio": "PH8",
+    "data_port_verified": false,
+    "debug_mode": "disabled-until-verified",
+    "authentication": "key-only-when-enabled"
+  },
+  "audio": {
+    "amp_gpio": "PH9",
+    "routing": null,
+    "enabled": false
+  },
+  "staging": {
+    "quarantine_init": [
+      "S01resize-home",
+      "S02zram",
+      "S30usb-gadget",
+      "S32battery-care",
+      "S40alsa",
+      "S50dropbear",
+      "S90backlight",
+      "S99appd",
+      "S99triggerhappy"
+    ],
+    "quarantine_files": [
+      "etc/udev/rules.d/90-external-card.rules",
+      "etc/udev/rules.d/99-gamepad.rules",
+      "etc/profile.d/sdl_controller.sh",
+      "etc/triggerhappy/triggers.d/power.conf",
+      "etc/triggerhappy/triggers.d/gamepad.conf",
+      "etc/triggerhappy/triggers.d/volume.conf",
+      "usr/local/bin/external-card.sh",
+      "usr/local/bin/battery-care.sh",
+      "usr/local/bin/usb-mode.sh",
+      "usr/local/bin/brightstep.sh",
+      "usr/local/bin/toggle-screen.sh",
+      "usr/local/bin/audio-output.sh",
+      "usr/local/bin/volstep.sh"
+    ],
+    "lock_default_accounts": [
+      "root",
+      "player"
+    ],
+    "flashable": false
+  }
+}

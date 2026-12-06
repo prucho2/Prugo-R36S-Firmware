@@ -50,3 +50,6 @@ Diagnostic 02 passed on physical hardware; both MMC devices and I2C registration
 
 ## Parallel firmware build
 [Kernel integration and separate userspace/HOME staging](docs/parallel-firmware-build.md). No flashable image yet.
+
+## Mandatory target board policy
+[Prugo Gaminja hardware contract](docs/gaminja-board-contract.md). GA36 hardware assumptions are excluded; adapt completed userspace staging archives with the board-specific policy tool before any future image assembly.

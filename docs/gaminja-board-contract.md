@@ -1,0 +1,11 @@
+# Mandatory board contract — Prugo Gaminja A33 SC3051
+
+The user's target is the physical Gaminja clone, not GA36. Upstream goodluckOS supplies software and applications only. All hardware-facing configuration must be derived from the verified factory FEX/kernel, live Diagnostic 01–03 evidence, or explicitly verified subsequent tests on the target. Do not copy a GA36 DTS, voltage, joystick map, Android boot offset or resize routine.
+
+The board-policy.json is an explicit machine-readable contract. Null fields are unresolved, not permission to guess. The disabled status is intentional. Existing stock boot is confirmed; modern kernel, panel driver, PMIC, storage polarity, physical key mapping and USB data wiring are not yet verified.
+
+Additional upstream audit found automatic udev rules for the secondary card that mount it read-write and create directories, a GA36-specific SDL controller GUID, input triggers, power/volume scripts, a fixed ZRAM size, and upstream default root/player passwords. These must not carry into the Gaminja bring-up.
+
+The independent adapt_rootfs.py tool takes a completed staging rootfs tar and produces a new staging tar with unsafe board-specific scripts/rules quarantined and made non-executable, disk paths and USB serial login removed, known default accounts locked, and board contract embedded. It neither extracts the tar to a live system nor flashes a disk. It does not alter user game data. Existing Buildroot run 47668311237 is intentionally left running: apply this offline adaptation to its output instead of restarting the expensive userspace build. Any final packaging step must require the Gaminja policy marker and separately verify actual runtime configuration, including valid root/home partition assignments, before producing a test image. Do not boot this staging archive.
+
+Reproduce: python board/gaminja/adapt_rootfs.py rootfs.tar gaminja-rootfs-staging.tar. Tests use synthetic archives and compare the contract to actual recovered hardware profiles. The next board-specific work is boot output and PMIC verification, then activation of the reviewed drivers. USB SSH will be key-authenticated only when enabled; secondary-card import is explicit and read-only. Neither is enabled by the current change.
