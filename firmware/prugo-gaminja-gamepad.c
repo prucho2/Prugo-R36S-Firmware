@@ -62,7 +62,7 @@ static void gaminja_poll(struct input_dev *input)
 		if (abs(delta) <= 64)
 			delta = 0;
 		else
-			delta = clamp_t(s64, (s64)delta * 32767 / pad->centre[i],
+			delta = clamp_t(int, delta * 32767 / pad->centre[i],
 					-32767, 32767);
 		if (i < 2)
 			delta = -delta; /* factory invert-absx, invert-absy */
