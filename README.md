@@ -36,3 +36,6 @@ The [compile-only SC3051 draft](docs/sc3051-draft.md) implements the recovered D
 
 ## Stock boot diagnostic 01
 A separate stock-kernel diagnostic prefix has been generated and verified offline from the 34 MiB factory dump. [Reproduction and limitations](docs/boot-diagnostic-01.md). No vendor binaries or games are stored in the repository. Actual test on the console is still required.
+
+## Physical boot test
+Diagnostic 01 booted on real hardware. 512 MiB nominal RAM; stock kernel and custom init confirmed. Diagnostic 02 improves mount and enumeration diagnostics; [results and limitations](docs/boot-diagnostic-02.md).
