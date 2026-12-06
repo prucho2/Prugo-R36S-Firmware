@@ -1,6 +1,6 @@
 #!/bin/sh
 # RAM-only, bounded hardware trial; no SD writes, no host network changes.
-# Usage: sh /tmp/prugo-usb-trial.sh prepare|live|rollback
+# Usage: sh /tmp/prugo-usb-trial.sh prepare|live|live-ipv4|rollback
 set -eu
 trap '' HUP
 g=/sys/kernel/config/usb_gadget/prugo_trial
@@ -55,20 +55,30 @@ prepare)
   echo PREPARE_OK
   cat "$log"
   ;;
-live)
+live|live-ipv4)
   test "$(cat /sys/class/udc/$udc/function)" = g_serial
   test "$(cat /sys/block/mmcblk0/ro)" = 1
   test -z "$(cat "$g/UDC")"
   port=$(cat "$g/functions/acm.usb0/port_num")
   case "$port" in 0|1|2|3) ;; *) exit 1;; esac
   # Independent watchdog. No confirmation is required to restore legacy ACM.
-  setsid /bin/sh "$0" rollback-timed </dev/null >>"$log" 2>&1 &
+  trial_seconds=45
+  if test "$1" = live-ipv4; then trial_seconds=120; fi
+  setsid /bin/sh "$0" rollback-timed "$trial_seconds" </dev/null >>"$log" 2>&1 &
   record WATCHDOG_STARTED
   sleep 3
   if ! printf '%s\n' gadget.0 > "$legacy/unbind"; then record LEGACY_UNBIND_FAILED; exit 1; fi
   record LEGACY_UNBOUND
   if ! printf '%s\n' "$udc" > "$g/UDC"; then record COMPOSITE_BIND_FAILED; exit 1; fi
   record COMPOSITE_BOUND
+  if test "$1" = live-ipv4; then
+    iface=$(cat "$g/functions/ncm.usb0/ifname")
+    test "$iface" = usb0
+    ip link set dev usb0 up
+    ip addr add 169.254.250.2/16 dev usb0
+    record IPV4_LINK_LOCAL_CONFIGURED
+    ip addr show dev usb0 >>"$log"
+  fi
   # A short-lived alternate diagnostic shell. No network service is started.
   setsid /bin/sh -c 'trap "" HUP; exec < "$1" > "$1" 2>&1; stty -echo 2>/dev/null || :; exec /bin/sh -i' sh "/dev/ttyGS$port" </dev/null >>"$log" 2>&1 &
   for i in 1 2 3 4 5; do
@@ -78,7 +88,7 @@ live)
   done
   ;;
 rollback-timed)
-  sleep 45
+  case "${2:-45}" in 45|120) sleep "${2:-45}";; *) exit 2;; esac
   rollback
   ;;
 rollback)
