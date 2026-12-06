@@ -21,3 +21,18 @@ class BoardDraftTests(unittest.TestCase):
         self.assertIn('{ 0, 2, 3, 1 }',src)
         self.assertIn('0x2e',src)
         self.assertNotIn('module_i2c_driver(',src)
+
+    def test_sc3051_candidate_stays_disabled(self):
+        src=(ROOT/'kernel-draft/sun8i-a33-prugo-gaminja-draft.dts').read_text()
+        profile=json.loads((ROOT/'hardware/gaminja-sc3051.json').read_text())['sections']['lcd0_para']
+        node=src.split('panel@0 {',1)[1].split('};',1)[0]
+        self.assertIn('compatible = "prugo,gaminja-sc3051-experimental";',node)
+        self.assertEqual(profile['lcd_dsi_format'],0)
+        self.assertEqual(profile['lcd_dsi_if'],0)
+        self.assertIn('prugo,dsi-pixel-bits = <24>;',node)
+        self.assertIn('prugo,dsi-video-mode = <1>;',node)
+        gpio=profile['lcd_gpio_0']
+        self.assertIn(f'reset-gpios = <&pio {gpio["bank"]-1} {gpio["pin"]} GPIO_ACTIVE_LOW>;',node)
+        self.assertIn('status = "disabled";',node)
+        self.assertNotIn('prugo,board-reviewed;',node)
+        self.assertNotIn('-supply =',node)

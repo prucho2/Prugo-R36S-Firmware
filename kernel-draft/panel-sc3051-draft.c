@@ -46,10 +46,11 @@ int sc3051_draft_init(struct mipi_dsi_device *dsi)
         if (!s->len || s->len > sizeof(s->data))
             return -EINVAL;
         ret = mipi_dsi_dcs_write_buffer(dsi, s->data, s->len);
-        if (ret < 0)
-            return (int)ret;
-        if (ret != s->len)
-            return -EIO;
+        if (ret < 0 || ret != s->len) {
+            dev_err(&dsi->dev, "SC3051 init step %zu command 0x%02x failed: %zd (expected %u)\n",
+                    i, s->data[0], ret, s->len);
+            return ret < 0 ? (int)ret : -EIO;
+        }
     }
     return 0;
 }

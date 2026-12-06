@@ -156,7 +156,25 @@
 };
 
 &r_rsb { status = "disabled"; };
-&dsi { status = "disabled"; };
+&dsi {
+    status = "disabled";
+    #address-cells = <1>;
+    #size-cells = <0>;
+
+    panel@0 {
+        compatible = "prugo,gaminja-sc3051-experimental";
+        reg = <0>;
+        reset-gpios = <&pio 7 4 GPIO_ACTIVE_LOW>;
+        prugo,dsi-pixel-bits = <24>;
+        /* BSP non-burst video sends both HSS and HSE. */
+        prugo,dsi-video-mode = <1>;
+        /* No reviewed marker or regulator phandles until rail
+         * providers and the DSI host supply are established.
+         * Do not enable this node or the display pipeline yet.
+         */
+        status = "disabled";
+    };
+};
 &dphy { status = "disabled"; };
 &de { status = "disabled"; };
 &tcon0 { status = "disabled"; };
