@@ -1,0 +1,60 @@
+name: GoodluckOS kernel baseline - Gaminja
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/goodluck-kernel.yml'
+      - 'kernel-draft/**'
+      - 'kernel-build/**'
+permissions:
+  contents: read
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install cross compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabihf binutils-arm-linux-gnueabihf bc bison flex libssl-dev libelf-dev u-boot-tools
+      - name: Fetch pinned goodluckOS kernel baseline
+        run: |
+          git init linux
+          git -C linux remote add origin https://github.com/gregkh/linux.git
+          git -C linux fetch --depth=1 origin refs/tags/v7.2.9
+          git -C linux checkout --detach FETCH_HEAD
+          test "$(git -C linux rev-parse HEAD)" = 5fce161649b4d779d1b76d9fcd52dc77779774b8
+      - name: Configure build-only baseline
+        run: |
+          make -C linux ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- sunxi_defconfig
+          cfg=linux/scripts/config
+          for opt in ARM_APPENDED_DTB ARM_ATAG_DTB_COMPAT BLK_DEV_INITRD DEVTMPFS PROC_FS SYSFS VFP NEON EXT4_FS VFAT_FS DRM DRM_MIPI_DSI I2C; do
+            "$cfg" --file linux/.config --enable "$opt"
+          done
+          for opt in CPU_FREQ MFD_AXP20X_RSB MFD_AXP20X_I2C REGULATOR_AXP20X BATTERY_AXP20X CMDLINE_FORCE; do
+            "$cfg" --file linux/.config --disable "$opt"
+          done
+          make -C linux ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- olddefconfig
+          for opt in ARM_APPENDED_DTB ARM_ATAG_DTB_COMPAT BLK_DEV_INITRD; do
+            grep -qx "CONFIG_${opt}=y" linux/.config
+          done
+      - name: Compile kernel and disabled board draft
+        run: |
+          cp kernel-draft/sun8i-a33-prugo-gaminja-draft.dts linux/arch/arm/boot/dts/allwinner/
+          cp kernel-draft/panel-sc3051-draft.c kernel-draft/sc3051-sequence.h linux/drivers/gpu/drm/panel/
+          cp kernel-draft/py32-draft.c linux/drivers/input/joystick/
+          make -C linux -j"$(nproc)" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- zImage allwinner/sun8i-a33-prugo-gaminja-draft.dtb drivers/gpu/drm/panel/panel-sc3051-draft.o drivers/input/joystick/py32-draft.o
+          mkdir -p out
+          cp linux/arch/arm/boot/zImage out/
+          cp linux/arch/arm/boot/dts/allwinner/sun8i-a33-prugo-gaminja-draft.dtb out/board.dtb
+          cp linux/drivers/gpu/drm/panel/panel-sc3051-draft.o linux/drivers/input/joystick/py32-draft.o out/
+          cp linux/.config out/kernel-config.txt
+          cat out/zImage out/board.dtb > out/zImage-with-dtb
+          mkimage -A arm -O linux -T kernel -C none -a 0x40008000 -e 0x40008000 -n 'Prugo Gaminja build only' -d out/zImage-with-dtb out/uImage
+          python kernel-build/verify_legacy.py out/uImage out/zImage out/board.dtb | tee out/boot-layout.txt
+          (cd out && sha256sum zImage board.dtb uImage kernel-config.txt *.o > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Gaminja-goodluck-kernel-BUILD-ONLY-DO-NOT-FLASH
+          path: out/

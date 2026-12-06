@@ -41,3 +41,6 @@ A separate stock-kernel diagnostic prefix has been generated and verified offlin
 Diagnostic 01 booted on real hardware. 512 MiB nominal RAM; stock kernel and custom init confirmed. Diagnostic 02 improves mount and enumeration diagnostics; [results and limitations](docs/boot-diagnostic-02.md).
 
 Diagnostic 02 passed on physical hardware; both MMC devices and I2C registrations confirmed. [Diagnostic 03](docs/boot-diagnostic-03.md) captures live boot arguments, driver bindings, regulator reports and filtered kernel log.
+
+## GoodluckOS kernel baseline
+[Full ARM kernel build gate](docs/goodluck-kernel-build.md): pinned upstream version, disabled board draft, legacy boot envelope validation. Build artifacts are not flashable.
