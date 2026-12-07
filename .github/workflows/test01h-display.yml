@@ -1,0 +1,131 @@
+name: TEST01H display correction
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/test01h-display.yml'
+      - 'firmware/patch_test01h_handoff.py'
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: gaminja-test01h-display-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  kernel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_MAXSIZE: 1G
+      CCACHE_COMPILERCHECK: content
+      CCACHE_BASEDIR: ${{ github.workspace }}
+      KBUILD_BUILD_TIMESTAMP: "2026-12-06 00:00:00 UTC"
+      KBUILD_BUILD_USER: prugo
+      KBUILD_BUILD_HOST: github-actions
+      KBUILD_BUILD_VERSION: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install compiler and packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabihf libc6-dev-armhf-cross binutils-arm-linux-gnueabihf bc bison flex libssl-dev libelf-dev u-boot-tools ccache xz-utils
+      - name: Restore proven service build inputs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p service out
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16001432553/zip > service.zip
+          echo '3d7ae1a6918d1d0ceaff3321230c057e9deb43471d9c0a7bc0e49628d13e8fb0  service.zip' | sha256sum -c -
+          unzip -q service.zip -d service
+          (cd service && sha256sum -c SHA256SUMS)
+      - name: Identify compiler
+        id: compiler
+        run: |
+          echo "fingerprint=$(arm-linux-gnueabihf-gcc --version | sha256sum | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-v1-${{ runner.os }}-arm-5fce1616-${{ steps.compiler.outputs.fingerprint }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ccache-v1-${{ runner.os }}-arm-5fce1616-${{ steps.compiler.outputs.fingerprint }}-
+      - name: Fetch and configure target kernel
+        run: |
+          set -euo pipefail
+          git init linux
+          git -C linux remote add origin https://github.com/gregkh/linux.git
+          git -C linux fetch --depth=1 origin refs/tags/v7.2.9
+          git -C linux checkout --detach FETCH_HEAD
+          test "$(git -C linux rev-parse HEAD)" = 5fce161649b4d779d1b76d9fcd52dc77779774b8
+          cp service/kernel-config.txt linux/.config
+          python firmware/prepare_test01_kernel.py linux
+          python firmware/patch_test01c_display.py linux
+          python firmware/patch_test01d_display.py linux
+          python firmware/patch_test01e_display.py linux
+          python firmware/patch_test01f_display.py linux
+          python firmware/patch_test01g_display.py linux
+          python firmware/patch_test01h_handoff.py linux
+          cfg=linux/scripts/config
+          for opt in KERNEL_XZ SUNXI_RSB MFD_AXP20X MFD_AXP20X_RSB REGULATOR_AXP20X REGULATOR_FIXED_VOLTAGE DRM DRM_PANEL DRM_MIPI_DSI DRM_SUN4I DRM_SUN6I_DSI DRM_LIMA DRM_FBDEV_EMULATION FB FRAMEBUFFER_CONSOLE VT VT_CONSOLE BACKLIGHT_CLASS_DEVICE BACKLIGHT_PWM PWM PWM_SUN4I I2C I2C_MV64XXX INPUT INPUT_EVDEV INPUT_JOYSTICK INPUT_JOYDEV INPUT_UINPUT GPIOLIB GPIO_SYSFS SOUND SND SND_SOC SND_SIMPLE_CARD SND_SOC_SIMPLE_AMPLIFIER SND_SUN8I_CODEC SND_SUN4I_I2S SND_SUN8I_CODEC_ANALOG SND_SUN4I_CODEC SYSVIPC POSIX_MQUEUE CGROUPS NAMESPACES USER_NS UTS_NS IPC_NS PID_NS NET_NS TMPFS TMPFS_POSIX_ACL DEVTMPFS DEVTMPFS_MOUNT EXT4_FS BLK_DEV_LOOP USB_G_SERIAL RD_GZIP; do
+            "$cfg" --file linux/.config --enable "$opt"
+          done
+          for opt in CPU_FREQ BATTERY_AXP20X AXP20X_POWER AXP20X_ADC INPUT_AXP20X_PEK MFD_AXP20X_I2C; do
+            "$cfg" --file linux/.config --disable "$opt"
+          done
+          "$cfg" --file linux/.config --set-str CMDLINE "console=ttyS0,115200 rdinit=/init mem=480M clk_ignore_unused regulator_ignore_unused panic=0"
+          make -C linux ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- CC="ccache arm-linux-gnueabihf-gcc" olddefconfig
+          failed=0
+          for opt in ARM_APPENDED_DTB BLK_DEV_INITRD CMDLINE_FORCE MMC MMC_BLOCK MMC_SUNXI EXT4_FS BLK_DEV_LOOP DEVTMPFS USB_G_SERIAL SUNXI_RSB MFD_AXP20X_RSB REGULATOR_AXP20X DRM_SUN4I DRM_SUN6I_DSI DRM_LIMA BACKLIGHT_PWM I2C_MV64XXX INPUT_EVDEV INPUT_JOYSTICK SND_SIMPLE_CARD SND_SUN8I_CODEC SND_SUN8I_CODEC_ANALOG CGROUPS RD_GZIP; do
+            grep -qx "CONFIG_${opt}=y" linux/.config || { echo "Missing required built-in CONFIG_$opt"; failed=1; }
+          done
+          test "$failed" = 0
+      - name: Compile target kernel
+        run: |
+          set -euo pipefail
+          ccache --zero-stats
+          make -C linux -j"$(nproc)" ARCH=arm CROSS_COMPILE=arm-linux-gnueabihf- CC="ccache arm-linux-gnueabihf-gcc" zImage allwinner/sun8i-a33-prugo-gaminja-test01.dtb
+          cp linux/arch/arm/boot/zImage out/
+          cp linux/arch/arm/boot/dts/allwinner/sun8i-a33-prugo-gaminja-test01.dtb out/board.dtb
+          cp linux/.config out/kernel-config.txt
+          cat out/zImage out/board.dtb > out/zImage-with-dtb
+          mkimage -A arm -O linux -T kernel -C none -a 0x40008000 -e 0x40008000 -n 'Prugo Gaminja TEST01' -d out/zImage-with-dtb out/uImage
+          python kernel-build/verify_legacy.py out/uImage out/zImage out/board.dtb
+      - uses: actions/cache/save@v4
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: ccache-v1-${{ runner.os }}-arm-5fce1616-${{ steps.compiler.outputs.fingerprint }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Restore physically verified TEST01B initramfs unchanged
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p test01b
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16012566511/zip > test01b.zip
+          echo 'd414a6665e08c9ba21deb0449abcecd3c1f18fa4e4439ee5bbe6320354bff390  test01b.zip' | sha256sum -c -
+          unzip -q test01b.zip -d test01b
+          (cd test01b && sha256sum -c SHA256SUMS)
+          cp test01b/init test01b/uInitrd out/
+          python - <<'PY'
+          from pathlib import Path
+          needs=sum((Path('out',n).stat().st_size+4095)//4096 for n in ('uImage','uInitrd'))
+          assert needs<=2041
+          print('Boot FAT clusters:',needs,'/ 2041')
+          PY
+          (cd out && sha256sum zImage board.dtb uImage uInitrd init kernel-config.txt > SHA256SUMS)
+      - name: Report compiler cache
+        if: always()
+        run: ccache --show-stats
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEST01H-display-boot-components
+          path: out/
+          if-no-files-found: error
+
+      - name: Publish kernel-only release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          (cd out && sha256sum uImage > uImage.sha256 && cat uImage.sha256)
+          gh release create TEST01H-components out/uImage out/uImage.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "TEST01H — original bootloader register handoff" --notes "Experimental kernel-only component; existing TEST01B initramfs retained, no ROOTFS or HOME update."
+          gh release view TEST01H-components --repo "$GITHUB_REPOSITORY" --json url,assets
