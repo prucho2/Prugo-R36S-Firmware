@@ -1,0 +1,48 @@
+name: TEST01S native controls only
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/test01s-controls.yml'
+      - 'firmware/prugo-controls.c'
+      - 'firmware/prepare_test01s_init.py'
+      - 'firmware/make_test01s_initrd.py'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  controls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ARM compiler
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y gcc-arm-linux-gnueabihf libc6-dev-armhf-cross binutils-arm-linux-gnueabihf
+      - name: Restore verified service BusyBox
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p service out
+          gh api repos/"$GITHUB_REPOSITORY"/actions/artifacts/16001432553/zip > service.zip
+          echo '3d7ae1a6918d1d0ceaff3321230c057e9deb43471d9c0a7bc0e49628d13e8fb0  service.zip' | sha256sum -c -
+          unzip -q service.zip -d service
+          (cd service && sha256sum -c SHA256SUMS)
+      - name: Build ARM32 controls and menu override
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/CodeZombie/goodluckOS/4598a3f911a5db88f2579b317db30e7d1064ebec/rootfs/board/my-device/rootfs-overlay/usr/share/puppy/apps.puppy -o upstream-menu.puppy
+          python firmware/prepare_test01s_init.py upstream-menu.puppy out/apps.puppy
+          arm-linux-gnueabihf-gcc -static -Os -Wall -Wextra -Werror -o out/init firmware/init_test01s_generated.c
+          arm-linux-gnueabihf-strip out/init
+          python firmware/make_test01s_initrd.py out/init service/busybox out/apps.puppy out/uInitrd
+          (cd out && sha256sum uInitrd > uInitrd.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TEST01S-controls-initramfs
+          path: out/
+      - name: Publish initramfs only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create TEST01S-controls out/uInitrd out/uInitrd.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "TEST01S — native controls" --notes "Requires installed TEST01R kernel. Initramfs only: named Gaminja gamepad terminal mapping, dedicated volume and POWER service, SELECT+START exit. No display/kernel/ROOTFS/HOME rebuild. Physical test required."
