@@ -28,6 +28,17 @@ sudo chown -R "$uid:$gid" "$tmp/home"
 sudo chmod 0755 "$tmp/home/.local/launcher.sh"
 sudo mkdir -p "$tmp/root/home/player"
 sudo chown "$uid:$gid" "$tmp/root/home/player"
+# Initialise the measured Gaminja codec path before apps start.
+sudo tee "$tmp/root/etc/init.d/S40alsa-prugo" >/dev/null <<'EOF'
+#!/bin/sh
+[ "$1" = start ] || exit 0
+amixer -D hw:0 sset 'AIF1 DA0' 75%
+amixer -D hw:0 sset 'DAC' 75% unmute
+amixer -D hw:0 sset 'AIF1 Slot 0 Digital DAC' on
+amixer -D hw:0 sset 'Headphone' 65% unmute
+amixer -D hw:0 sset 'Speaker' on
+EOF
+sudo chmod 0755 "$tmp/root/etc/init.d/S40alsa-prugo"
 # Re-enable the existing launcher supervisor, not GA36's peripheral scripts.
 # It starts only when the final board exposes a DRM device; no restart storm
 # if the hardware driver fails. This is part of final rootfs, not service media.
