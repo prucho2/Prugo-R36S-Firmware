@@ -33,3 +33,6 @@ Build 47718963652 completed successfully; cache 2060/2064 hits, BOOT 1382/2041 c
 
 ## TEST01E installation
 Build/publish 47721022734 succeeded, kernel 4333429 bytes SHA256 4fe96e51488f03604ec250fad903b69fa030be982ae332f0a3dcaecc24ab3bf4, cache 2053/2064 hits. Verified USB stage resumed at 3301632 bytes and completed; changed uImage only, uInitrd verified unchanged. TEST01D BOOT backup retained in /home/player/.prugo-updates/TEST01D-to-TEST01E/BOOT-backup.bin. Candidate BOOT SHA256 cb45b8092f44066282ce2ea20f80dca41d9d4cf7b30e6a7bd682946af24dec5f. Exact write/readback passed 00:19:39 UTC (r36s-test01e-install-20261207-01), reboot acknowledged 00:19:54 UTC. No bootloader, ROOTFS, HOME replacement or original-card changes. Runtime not yet confirmed.
+
+## TEST01F installation
+Build/publish 47722151062 succeeded; kernel 4331421 bytes SHA256 a75ec44838d8da13e04d7d62de60b15481b428d4419fef78f7cfe8f0949b2e9a, cache 2061/2064 hits. USB staging resumed at 3345408 bytes and completed with exact hash. Existing initrd retained and verified. TEST01E rollback copy retained; new BOOT SHA256 c610d012b5df884faf302cf0dd2c00aa788e4a56da8a58a09daa4883e39b4548. Exact write/readback passed 00:29:50 UTC, reboot acknowledged 00:30:05 UTC. No unrelated component changes.
