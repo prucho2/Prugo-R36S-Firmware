@@ -32,16 +32,16 @@ static void controls_run(const char *path, char *const args[])
 }
 static void controls_volume(int direction)
 {
-    int vol=-1;
+    int vol=-1, percent, found=0;
     char buf[256], arg[12];
     FILE *f=popen("/usr/bin/amixer -D hw:0 sget Headphone","r");
     if(!f) return;
     while(fgets(buf,sizeof(buf),f)){
         char *p=strstr(buf,"Playback ");
-        if(p && sscanf(p,"Playback %d",&vol)==1) break;
+        if(p && sscanf(p,"Playback %d [%d%%]",&vol,&percent)==2){found=1;break;}
     }
     pclose(f);
-    if(vol<0 || vol>63) return;
+    if(!found || vol<0 || vol>63) return;
     vol+=4*direction;
     if(vol<0) vol=0;
     if(vol>63) vol=63;
