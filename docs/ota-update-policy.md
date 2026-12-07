@@ -51,3 +51,6 @@ Build 47732766002 published TEST01M-components. uImage 4332568 bytes, SHA256 158
 
 ## TEST01I temporary display regression rollback
 TEST01M did not restore correct screen colors per owner. Exact TEST01I uImage d7ac9cf6f80e2e9522b122cb0bc7f3e6440b78aad7635f265f6884f831ea3fe4 transferred and restored with a single install-and-restart command r36s-test01i-restore-install-reboot-20261207-01, exit 0, 02:11:16 UTC. No new persistent backup or ROOTFS/HOME replacement. TF2 support is temporarily absent in this kernel. Reapply original live display sequence after restart; visual result pending.
+
+## TEST01N paired installation (2026-12-07)
+Build 47734223359 succeeded. uImage 4333504 bytes SHA256 4c1dbb31680e3304209dc6d89200943aec612daa61f24af6c0d53f1598422231; uInitrd 1323584 bytes SHA256 d2a33efc4c7d55a2684c18f61fccc6d041d140c2c3adbcda7bbe7969309759b3. Both staged completely over USB and installed together with reboot, r36s-test01n-install-reboot-20261207-01 exit 0 at 02:21:24 UTC. No persistent backup, original card, HOME or ROOTFS replacement. Early runtime confirms TF2 SA32G 28.9 GiB and 5/5 brightness; post-boot LCD sequence not yet confirmed at 6 seconds uptime.
