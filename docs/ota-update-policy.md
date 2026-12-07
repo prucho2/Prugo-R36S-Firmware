@@ -39,3 +39,6 @@ Build/publish 47722151062 succeeded; kernel 4331421 bytes SHA256 a75ec44838d8da1
 
 ## TEST01I installation
 Build/publish 47725905941 succeeded; uImage 4335389 bytes SHA256 d7ac9cf6f80e2e9522b122cb0bc7f3e6440b78aad7635f265f6884f831ea3fe4, cache 2061/2065 hits. Owner confirmed white physical image under live TEST01F PLL correction; brightness was 1/5 and set to 5/5. Stage resumed at 3384576 and completed with exact hash. Initrd unchanged. TEST01F rollback retained; new BOOT SHA256 4046707bf9a6fdfb9b38468480fed68dc283cee88714fefa72355042482ce175. Exact write/readback passed at 01:04:00 UTC; reboot acknowledged 01:04:17 UTC. Permanent boot validation pending. No bootloader, ROOTFS, HOME replacement or original-card writes.
+
+## TEST01J installation
+Build/publish 47727299531 succeeded, uImage 4331949 bytes SHA256 57cb92c2965a7edda8219fc11fbbfbf698c45ca88f01928e872d24d769d5a98f, cache 2060/2065 hits. USB stage resumed at 3308544 bytes and completed. Existing initrd verified unchanged. TEST01I rollback retained; new BOOT SHA256 a37de6e5a6364245c43e7324d99aea8527762fe7df454dce853fbb53885c837a. Exact write/readback passed 01:16:24 UTC; reboot acknowledged 01:16:37 UTC. No ROOTFS, HOME or bootloader replacement. Permanent display boot validation pending.
