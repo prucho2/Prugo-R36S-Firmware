@@ -48,3 +48,6 @@ Build 47730005426 succeeded. uImage 4331973 bytes, SHA256 2e2ad1b7f091936808309f
 
 ## TEST01M installation (2026-12-07)
 Build 47732766002 published TEST01M-components. uImage 4332568 bytes, SHA256 158f7f02f4e98466968c21bb1bbf389ba6d5cb9b8e838f97ab272d5d185a0fdb. USB stage resumed at 3271680 bytes and completed. Single install-and-reboot command r36s-test01m-install-reboot-20261207-01 returned TEST01M_INSTALLED at 02:07:19 UTC, exit 0. Only test-card BOOT changed; no additional persistent backup, bootloader, original SD, ROOTFS or HOME replacement. Post-reboot physical display and TF2 behavior not yet confirmed.
+
+## TEST01I temporary display regression rollback
+TEST01M did not restore correct screen colors per owner. Exact TEST01I uImage d7ac9cf6f80e2e9522b122cb0bc7f3e6440b78aad7635f265f6884f831ea3fe4 transferred and restored with a single install-and-restart command r36s-test01i-restore-install-reboot-20261207-01, exit 0, 02:11:16 UTC. No new persistent backup or ROOTFS/HOME replacement. TF2 support is temporarily absent in this kernel. Reapply original live display sequence after restart; visual result pending.
