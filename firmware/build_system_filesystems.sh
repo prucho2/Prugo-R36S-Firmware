@@ -23,6 +23,8 @@ gid=$(awk -F: '$1=="player"{print $4}' "$tmp/root/etc/passwd")
 test "$uid" = 1000
 test "$gid" = 1000
 sudo chown -R "$uid:$gid" "$tmp/home"
+# mke2fs -d copies children but may retain root inode ownership as 0:0.
+# Explicitly set HOME filesystem root ownership below after mkfs.
 sudo chmod 0755 "$tmp/home/.local/launcher.sh"
 sudo mkdir -p "$tmp/root/home/player"
 sudo chown "$uid:$gid" "$tmp/root/home/player"
@@ -73,6 +75,11 @@ for name in rootfs home; do
     esac
     truncate -s "$bytes" "$target"
     sudo mke2fs -q -t ext4 -F -L "$label" -m 0 -E lazy_itable_init=0,lazy_journal_init=0 -d "$dir" "$target"
+    if [ "$name" = home ]; then
+        debugfs -w -R "set_inode_field / uid $uid" "$target"
+        debugfs -w -R "set_inode_field / gid $gid" "$target"
+        debugfs -R "stat /" "$target" 2>/dev/null | grep -Eq "User:[[:space:]]+$uid[[:space:]]+Group:[[:space:]]+$gid([[:space:]]|$)"
+    fi
     test "$(stat -c %s "$target")" = "$bytes"
     e2fsck -fn "$target"
 done
