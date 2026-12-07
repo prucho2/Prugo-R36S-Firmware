@@ -42,3 +42,6 @@ Build/publish 47725905941 succeeded; uImage 4335389 bytes SHA256 d7ac9cf6f80e2e9
 
 ## TEST01J installation
 Build/publish 47727299531 succeeded, uImage 4331949 bytes SHA256 57cb92c2965a7edda8219fc11fbbfbf698c45ca88f01928e872d24d769d5a98f, cache 2060/2065 hits. USB stage resumed at 3308544 bytes and completed. Existing initrd verified unchanged. TEST01I rollback retained; new BOOT SHA256 a37de6e5a6364245c43e7324d99aea8527762fe7df454dce853fbb53885c837a. Exact write/readback passed 01:16:24 UTC; reboot acknowledged 01:16:37 UTC. No ROOTFS, HOME or bootloader replacement. Permanent display boot validation pending.
+
+## TEST01K installation (2026-12-07)
+Build 47730005426 succeeded. uImage 4331973 bytes, SHA256 2e2ad1b7f091936808309f29b758bd382be3e4c8cbcbe0f0a17f2e3f90ecafb8. USB stage resumed from 2880000 bytes and completed (r36s-test01k-stage-20261207-02). Replaced uImage in RAM copy of existing BOOT FAT, installed only BOOT on identified test card, sync returned success (r36s-test01k-install-20261207-01, 01:44:19 UTC). No additional persistent backup, original card or ROOTFS/HOME writes. Reboot acknowledged 01:44:32. Physical and runtime TF2 validation pending; image color and volume-button fixes are not included.
