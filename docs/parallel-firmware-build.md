@@ -124,3 +124,6 @@ Installed and rebooted in one command without additional persistent backup. Runt
 
 ### TEST01M visual failure; regression isolation
 Owner confirms TEST01M did not restore correct colors. The last positively confirmed good image remains TEST01I after manual live six-register stock timing restoration (r36s-test01i-stock-timing-live-20261207-01), not TEST01J boot or subsequent revisions. Revert only kernel temporarily to exact TEST01I, retaining current HOME/ROOTFS, then reproduce original live operation. TF2 is temporarily absent in TEST01I; its working TEST01M OCR fix is retained in source for reintegration once LCD behavior is resolved. Earlier replay on TEST01K is not equivalent to the original TEST01I initial state. No new speculative gamma values.
+
+### TEST01I exact live reproduction (02:11 UTC)
+Restored original TEST01I kernel and rebooted (02:11:16 UTC). Replayed original r36s-test01i-stock-timing-live-20261207-01 command verbatim, preceded only by setting backlight 5/5. Result r36s-test01i-restored-original-timing-20261207-01 at 02:11:44 UTC returned STOCK_TIMING_APPLIED; all six factory values match and IRQ count 858 to 978 over 2s. Current HOME/ROOTFS retained. This reproduces the prior positively confirmed kernel and live operation, unlike replay on TEST01K. Owner visual confirmation now needed; no permanent color fix claimed.
