@@ -154,3 +154,6 @@ Owner confirms failure both after side reset and after menu shutdown/restart; lo
 
 ### TEST01Q installation and first boot (2026-12-07 03:44 UTC)
 Run 47743817400 succeeded, release TEST01Q-components uImage SHA256 1d75a195a045c9f0884344ed0478208fad8206c1f42c387331011f01190804a1, 4336016 bytes. Laptop COM7 staged and installed kernel only at 03:44:32 UTC; uInitrd identical to installed TEST01B, ROOTFS/HOME unchanged. Runtime laptop-test01q-runtime-20261207-01 at 9.14s confirms inherited factory panel without reset/DCS replay at 1.934443s, first HSD at 1.935509s, DSI VBLK IRQ 146 enabled, TF2 SA32G and mmcblk1p1 detected. Visual outcome not yet confirmed, no claim of stable display until repeated starts.
+
+### TEST01Q — repeated physical starts accepted
+Owner confirms correct final image across multiple side RESET, POWER reset, menu shutdown/start and menu restart tests. Brief bright flash/distorted transition immediately after original bootloader logo, then correct Linux cursor and launcher. Owner explicitly defers cosmetic transition. Freeze TEST01Q LCD/handoff as baseline; prioritize actual power-off, battery/charger reporting, side volume keys, audio, TF2 filesystem and read-only original game import. Preserve original hardware settings and ROOTFS/HOME. Long power press currently resets; no claim of charging support or game import yet.
