@@ -54,3 +54,6 @@ TEST01M did not restore correct screen colors per owner. Exact TEST01I uImage d7
 
 ## TEST01N paired installation (2026-12-07)
 Build 47734223359 succeeded. uImage 4333504 bytes SHA256 4c1dbb31680e3304209dc6d89200943aec612daa61f24af6c0d53f1598422231; uInitrd 1323584 bytes SHA256 d2a33efc4c7d55a2684c18f61fccc6d041d140c2c3adbcda7bbe7969309759b3. Both staged completely over USB and installed together with reboot, r36s-test01n-install-reboot-20261207-01 exit 0 at 02:21:24 UTC. No persistent backup, original card, HOME or ROOTFS replacement. Early runtime confirms TF2 SA32G 28.9 GiB and 5/5 brightness; post-boot LCD sequence not yet confirmed at 6 seconds uptime.
+
+## TEST01O installation (2026-12-07)
+Build 47735582976 succeeded. Paired uImage SHA256 276a5b17ca5fe67ae8fb1be0cd53c9e4b8ca4930f9305d3c17486966ea1a46af and original TEST01B uInitrd SHA256 84c50247dacad343c63e6e48eab17e7fc5672a78a892a6b786e674e604e3b578 transferred and installed together; restart acknowledged at 02:38:30 UTC. No additional persistent backup or ROOTFS/HOME replacement. Runtime r36s-test01o-runtime-20261207-01 confirms factory scanout configured before first HSD at 2.697715 s, physical TF2 card detected and USB console available. Physical appearance from first frame remains to be confirmed by owner. No delayed correction worker.
