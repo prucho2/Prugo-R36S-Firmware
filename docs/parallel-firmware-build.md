@@ -121,3 +121,6 @@ Owner supplied reference photo 115936.webp (good Welcome screen: blue-gray backg
 
 ### TEST01M live result (02:07 UTC)
 Installed and rebooted in one command without additional persistent backup. Runtime r36s-test01m-runtime-20261207-01 confirms stock CCU clock applied before DCS, TF2 OCR mask 003e0000, new high-speed SDHC SA32G 28.9 GiB, /dev/mmcblk1p1 detected. TF2 hardware initialization now works. Filesystem mount/import not yet tested. Physical display color confirmation pending.
+
+### TEST01M visual failure; regression isolation
+Owner confirms TEST01M did not restore correct colors. The last positively confirmed good image remains TEST01I after manual live six-register stock timing restoration (r36s-test01i-stock-timing-live-20261207-01), not TEST01J boot or subsequent revisions. Revert only kernel temporarily to exact TEST01I, retaining current HOME/ROOTFS, then reproduce original live operation. TF2 is temporarily absent in TEST01I; its working TEST01M OCR fix is retained in source for reintegration once LCD behavior is resolved. Earlier replay on TEST01K is not equivalent to the original TEST01I initial state. No new speculative gamma values.
