@@ -45,4 +45,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create TEST01S-controls out/uInitrd out/uInitrd.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "TEST01S — native controls" --notes "Requires installed TEST01R kernel. Initramfs only: named Gaminja gamepad terminal mapping, dedicated volume and POWER service, SELECT+START exit. No display/kernel/ROOTFS/HOME rebuild. Physical test required."
+          gh release create TEST01S-controls-r2 out/uInitrd out/uInitrd.sha256 --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --latest=false --title "TEST01S — native controls" --notes "Requires installed TEST01R kernel. Initramfs only: named Gaminja gamepad terminal mapping, dedicated volume and POWER service, SELECT+START exit. No display/kernel/ROOTFS/HOME rebuild. Physical test required."
