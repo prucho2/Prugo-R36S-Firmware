@@ -32,10 +32,10 @@ sudo chown "$uid:$gid" "$tmp/root/home/player"
 sudo tee "$tmp/root/etc/init.d/S40alsa-prugo" >/dev/null <<'EOF'
 #!/bin/sh
 [ "$1" = start ] || exit 0
-amixer -D hw:0 sset 'AIF1 DA0' 75%
-amixer -D hw:0 sset 'DAC' 75% unmute
+amixer -D hw:0 sset 'AIF1 DA0' 160
+amixer -D hw:0 sset 'DAC' 160 unmute
 amixer -D hw:0 sset 'AIF1 Slot 0 Digital DAC' on
-amixer -D hw:0 sset 'Headphone' 65% unmute
+amixer -D hw:0 sset 'Headphone' 59 unmute
 amixer -D hw:0 sset 'Speaker' on
 EOF
 sudo chmod 0755 "$tmp/root/etc/init.d/S40alsa-prugo"
