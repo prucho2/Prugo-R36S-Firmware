@@ -4,6 +4,9 @@ Experimental port of [goodluckOS](https://github.com/CodeZombie/goodluckOS) for 
 
 Upstream baseline: [4598a3f](https://github.com/CodeZombie/goodluckOS/commit/4598a3f911a5db88f2579b317db30e7d1064ebec). GPL-2.0. See LICENSE. No vendor binaries, ROMs or credentials are committed.
 
+## Current development status — TEST01J (2026-12-07)
+TEST01J boots on the physical target from a separate test SD, using the vendor boot chain and the new kernel, ROOTFS and HOME. USB maintenance and 60 Hz display timing are verified; image completeness, persistent brightness, audio, game launches, input, secondary SD, charging/power and original game import remain unfinished. Not a production release. The chronological [live test log and outstanding gates](docs/parallel-firmware-build.md#test01j-owner-report-and-follow-up-diagnostics-2026-12-07-01240129-utc) supersedes earlier bring-up status below. Historical sections remain for traceability.
+
 ## Reproduce analysis
 - `python tools/inspect_gaminja.py R36S_boot.bin -o full-profile.json`
 - `python tools/audit_boot.py R36S_boot.bin`
