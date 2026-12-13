@@ -1,0 +1,42 @@
+name: Publish verified extra ARMv7 cores
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/publish-extra-armv7-cores.yml'
+permissions:
+  contents: write
+  actions: read
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Retrieve pinned build artifacts and verify
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p downloads bundle/cores bundle/provenance
+          for spec in '16657215038 c006853413dfecb3792b808cfa3f25fb66ac345a934ee300d62837a6c40fb051 archived' '16657210213 fb59034d9f1fa0ab5ed4ee4bc21cad7e102534c62780ed32ea7deec06ac2a973 cps3' '16657190725 530ee922b65576c574ae52eaec8e130c363556f787b6f672a81ced7e5c546045 flycast' '16655903801 8742cb59486af2e3653fa62611539a6f17c5ec681fe3354e46ddb0207df2a10f n64'; do
+            read -r id digest name <<< "$spec"
+            gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "downloads/$name.zip"
+            echo "$digest  downloads/$name.zip" | sha256sum -c -
+            mkdir "downloads/$name"
+            unzip -q "downloads/$name.zip" -d "downloads/$name"
+            (cd "downloads/$name"; sha256sum -c SHA256SUMS)
+            cp "downloads/$name/"*.so bundle/cores/
+            mkdir "bundle/provenance/$name"
+            find "downloads/$name" -maxdepth 1 -type f ! -name '*.so' -exec cp {} "bundle/provenance/$name/" \;
+          done
+          test "$(find bundle/cores -name '*.so' | wc -l)" -eq 10
+          (cd bundle; sha256sum cores/*.so > SHA256SUMS)
+          printf 'Candidate cores for ARMv7 hard-float Goodluck OS. Build run 49067498343. Hardware and game tests pending.\n' > bundle/README.txt
+          (cd bundle; zip -q -r ../prugo-extra-armv7-cores-20261213.zip .)
+          sha256sum prugo-extra-armv7-cores-20261213.zip > prugo-extra-armv7-cores-20261213.zip.sha256
+          cat prugo-extra-armv7-cores-20261213.zip.sha256
+      - name: Publish immutable candidate release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create extra-armv7-20261213-candidate prugo-extra-armv7-cores-20261213.zip prugo-extra-armv7-cores-20261213.zip.sha256 --repo "$GITHUB_REPOSITORY" --prerelease --target "$GITHUB_SHA" --title "Extra ARMv7 cores — candidate" --notes "Verified build artifacts from run 49067498343. Ten emulator cores; ABI checks passed, not yet tested on hardware. No ROMs or BIOS files."
