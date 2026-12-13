@@ -33,6 +33,7 @@ jobs:
             readelf -d "$f" >> cores/elf-report.txt
           done
           (cd cores && sha256sum *.so > SHA256SUMS)
+          cat cores/source-archives.sha256 cores/SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
           name: prugo-armv7-archived-cores
@@ -59,7 +60,7 @@ jobs:
         run: |
           dpkg --add-architecture armhf
           apt-get update
-          apt-get install -y --no-install-recommends ca-certificates git make cmake ninja-build gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf binutils-arm-linux-gnueabihf pkg-config python3 libgles-dev:armhf libegl-dev:armhf libgl-dev:armhf zlib1g-dev:armhf
+          apt-get install -y --no-install-recommends ca-certificates git make cmake ninja-build gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf binutils-arm-linux-gnueabihf pkg-config python3 bc binutils libgles-dev:armhf libegl-dev:armhf libgl-dev:armhf zlib1g-dev:armhf
       - name: Fetch pinned source
         env:
           REPO: ${{ matrix.repo }}
@@ -70,7 +71,7 @@ jobs:
           git -C source fetch --depth=1 origin "$REV"
           git -C source checkout --detach FETCH_HEAD
           test "$(git -C source rev-parse HEAD)" = "$REV"
-          git -C source submodule update --init --recursive --depth=1
+          if [ "$REPO" = flyinghead/flycast ]; then git -C source submodule update --init --recursive --depth=1; fi
       - name: Build candidate
         env:
           CORE: ${{ matrix.core }}
