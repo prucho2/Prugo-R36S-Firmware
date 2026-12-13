@@ -1,0 +1,110 @@
+name: ARMv7 extra emulator cores
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/extra-armv7-cores.yml'
+permissions:
+  contents: read
+jobs:
+  archived:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Fetch official ARM hard-float core candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p cores downloads
+          for spec in armhf/stella2014 armhf/fbalpha2012_cps1 armhf/fbalpha2012_cps2 armv7-neon-hf/fbalpha2012_neogeo armv7-neon-hf/mame2003 armv7-neon-hf/mednafen_pce_fast armv7-neon-hf/desmume2015; do
+            arch=${spec%/*}
+            name=${spec#*/}
+            url=https://buildbot.libretro.com/nightly/linux/$arch/latest/${name}_libretro.so.zip
+            curl --fail --location --retry 3 "$url" -o downloads/$name.zip
+            sha256sum downloads/$name.zip >> cores/source-archives.sha256
+            unzip -t downloads/$name.zip
+            unzip -p downloads/$name.zip "${name}_libretro.so" > "cores/${name}_libretro.so"
+            printf '%s\t%s\n' "$name" "$url" >> cores/sources.tsv
+          done
+          for f in cores/*.so; do
+            readelf -h "$f" | tee -a cores/elf-report.txt
+            readelf -h "$f" | grep -q 'Machine:.*ARM'
+            readelf -h "$f" | grep -q 'hard-float ABI'
+            readelf -Ws "$f" | grep -q 'retro_init$'
+            readelf -d "$f" >> cores/elf-report.txt
+          done
+          (cd cores && sha256sum *.so > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prugo-armv7-archived-cores
+          path: cores/
+          if-no-files-found: error
+  compile:
+    runs-on: ubuntu-24.04
+    container: debian:bookworm
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - core: fbalpha2012_cps3
+            repo: libretro/fbalpha2012_cps3
+            rev: 57f8015c2e0cdebcf42d3add2c314bb7448f9421
+          - core: mupen64plus_next
+            repo: libretro/mupen64plus-libretro-nx
+            rev: 8623e490a8773fcb6c10f424cebbdb0ac44e88ea
+          - core: flycast
+            repo: flyinghead/flycast
+            rev: 3ca60892cc2d852cec41a49f9398ec0cf22ed15b
+    steps:
+      - name: Install ARMv7 hard-float compiler and GLES development libraries
+        run: |
+          dpkg --add-architecture armhf
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git make cmake ninja-build gcc-arm-linux-gnueabihf g++-arm-linux-gnueabihf binutils-arm-linux-gnueabihf pkg-config python3 libgles-dev:armhf libegl-dev:armhf libgl-dev:armhf zlib1g-dev:armhf
+      - name: Fetch pinned source
+        env:
+          REPO: ${{ matrix.repo }}
+          REV: ${{ matrix.rev }}
+        run: |
+          git init source
+          git -C source remote add origin "https://github.com/$REPO.git"
+          git -C source fetch --depth=1 origin "$REV"
+          git -C source checkout --detach FETCH_HEAD
+          test "$(git -C source rev-parse HEAD)" = "$REV"
+          git -C source submodule update --init --recursive --depth=1
+      - name: Build candidate
+        env:
+          CORE: ${{ matrix.core }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CC=arm-linux-gnueabihf-gcc CXX=arm-linux-gnueabihf-g++ AR=arm-linux-gnueabihf-ar
+          export PKG_CONFIG_LIBDIR=/usr/lib/arm-linux-gnueabihf/pkgconfig:/usr/share/pkgconfig
+          case "$CORE" in
+            fbalpha2012_cps3)
+              make -C source/svn-current/trunk -f makefile.libretro -j"$(nproc)" platform=classic_armv7_a7 CC="$CC" CXX="$CXX" AR="$AR"
+              ;;
+            mupen64plus_next)
+              make -C source -j"$(nproc)" platform=armv7-neon-hardfloat FORCE_GLES=1 CC="$CC" CXX="$CXX" AR="$AR"
+              ;;
+            flycast)
+              cmake -S source -B build -G Ninja -DCMAKE_SYSTEM_NAME=Linux -DCMAKE_SYSTEM_PROCESSOR=armv7l -DCMAKE_C_COMPILER="$CC" -DCMAKE_CXX_COMPILER="$CXX" -DCMAKE_C_FLAGS="-mcpu=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard" -DCMAKE_CXX_FLAGS="-mcpu=cortex-a7 -mfpu=neon-vfpv4 -mfloat-abi=hard" -DCMAKE_BUILD_TYPE=Release -DCMAKE_FIND_ROOT_PATH=/usr/arm-linux-gnueabihf -DCMAKE_FIND_ROOT_PATH_MODE_PROGRAM=NEVER -DLIBRETRO=ON -DUSE_GLES2=ON -DUSE_VULKAN=OFF -DUSE_BREAKPAD=OFF
+              cmake --build build -j"$(nproc)"
+              ;;
+          esac
+          mkdir cores
+          f=$(find source build -name "${CORE}_libretro.so" -type f 2>/dev/null | head -n1 || true)
+          test -n "$f"
+          cp "$f" cores/
+          readelf -h "cores/${CORE}_libretro.so" | tee cores/elf-report.txt
+          grep -q 'Machine:.*ARM' cores/elf-report.txt
+          grep -q 'hard-float ABI' cores/elf-report.txt
+          readelf -Ws "cores/${CORE}_libretro.so" > cores/symbols.txt
+          grep -q 'retro_init$' cores/symbols.txt
+          readelf -d "cores/${CORE}_libretro.so" >> cores/elf-report.txt
+          git -C source rev-parse HEAD > cores/source-revision.txt
+          (cd cores && sha256sum *.so > SHA256SUMS)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prugo-armv7-${{ matrix.core }}
+          path: cores/
+          if-no-files-found: error
